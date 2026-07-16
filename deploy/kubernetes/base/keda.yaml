@@ -1,0 +1,133 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: mira-rabbitmq-scaling-auth
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-worker-scaler
+    app.kubernetes.io/component: autoscaling
+    app.kubernetes.io/part-of: mira
+spec:
+  secretTargetRef:
+    - parameter: username
+      name: mira-backend-secrets
+      key: RABBITMQ_DEFAULT_USER
+    - parameter: password
+      name: mira-backend-secrets
+      key: RABBITMQ_DEFAULT_PASS
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mira-worker
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-worker-scaler
+    app.kubernetes.io/component: autoscaling
+    app.kubernetes.io/part-of: mira
+spec:
+  scaleTargetRef:
+    name: mira-worker
+    envSourceContainerName: worker
+  pollingInterval: 10
+  initialCooldownPeriod: 30
+  cooldownPeriod: 300
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  fallback:
+    failureThreshold: 3
+    replicas: 1
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: Max
+          policies:
+            - type: Pods
+              value: 2
+              periodSeconds: 15
+            - type: Percent
+              value: 100
+              periodSeconds: 15
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          selectPolicy: Min
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: rabbitmq
+      metricType: AverageValue
+      metadata:
+        hostFromEnv: RABBITMQ_MANAGEMENT_URL
+        protocol: http
+        vhostName: "/"
+        queueName: app_jobs
+        mode: QueueLength
+        value: "1"
+        activationValue: "0"
+        excludeUnacknowledged: "false"
+        timeout: "1000"
+      authenticationRef:
+        name: mira-rabbitmq-scaling-auth
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mira-api
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-api-scaler
+    app.kubernetes.io/component: autoscaling
+    app.kubernetes.io/part-of: mira
+spec:
+  scaleTargetRef:
+    name: mira-api
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  fallback:
+    failureThreshold: 3
+    replicas: 2
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: Max
+          policies:
+            - type: Percent
+              value: 100
+              periodSeconds: 60
+            - type: Pods
+              value: 1
+              periodSeconds: 30
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          selectPolicy: Min
+          policies:
+            - type: Percent
+              value: 25
+              periodSeconds: 60
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://mira-prometheus.mira.svc.cluster.local:9090
+        metricName: mira_api_non_probe_requests_per_second
+        threshold: "5"
+        ignoreNullValues: "false"
+        timeout: "1000"
+        query: |
+          sum(
+            max without (instance, pod, endpoint) (
+              rate(api_requests_total{
+                job="mira-api",
+                route!~"app_health_.*|prometheus_bundle_prometheus|_wdt"
+              }[2m])
+            )
+          ) or vector(0)

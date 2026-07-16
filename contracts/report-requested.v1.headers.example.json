@@ -1,0 +1,11 @@
+{
+  "Content-Type": "application/json",
+  "X-MiRa-Content-Type": "application/json",
+  "X-MiRa-Message-Type": "report.requested",
+  "X-MiRa-Message-Version": "1",
+  "traceparent": "00-019f58b67d7676a78f9801d2d15b1a0e-5e5168e7f32986b5-01",
+  "X-MiRa-Bus-Names": "[]",
+  "X-MiRa-Redeliveries": "[]",
+  "X-MiRa-Delays": "[]",
+  "X-MiRa-Failure-Transports": "[]"
+}

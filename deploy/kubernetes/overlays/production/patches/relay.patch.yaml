@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mira-outbox-relay
+  namespace: mira
+spec:
+  replicas: 2
+  template:
+    spec:
+      serviceAccountName: mira-outbox-relay
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
+        fsGroup: 33
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: mira-outbox-relay
+              app.kubernetes.io/component: relay
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: mira-outbox-relay
+              app.kubernetes.io/component: relay
+      initContainers:
+        - name: wait-for-migrations
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-app-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app-var
+              mountPath: /app/var
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: relay
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-app-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app-var
+              mountPath: /app/var
+            - name: tmp
+              mountPath: /tmp
+            - name: supervisor-config
+              mountPath: /etc/supervisor/supervisord.conf
+              subPath: supervisord.conf
+              readOnly: true
+            - name: supervisor-run
+              mountPath: /var/run/supervisor
+            - name: supervisor-log
+              mountPath: /var/log/supervisor
+      volumes:
+        - name: app-var
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: supervisor-config
+          configMap:
+            name: mira-relay-supervisor
+        - name: supervisor-run
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: supervisor-log
+          emptyDir:
+            sizeLimit: 64Mi

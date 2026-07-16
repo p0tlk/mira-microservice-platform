@@ -1,0 +1,8 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Tests\Support\Security\TestKeycloakJwtDecoder: ~
+
+    App\Security\KeycloakJwtDecoderInterface: '@App\Tests\Support\Security\TestKeycloakJwtDecoder'

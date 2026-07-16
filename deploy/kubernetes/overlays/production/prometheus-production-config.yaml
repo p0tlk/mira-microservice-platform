@@ -1,0 +1,136 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mira-prometheus-config
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-prometheus
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/part-of: mira
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+
+    rule_files:
+      - /etc/prometheus/rules/*.yml
+
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+                - mira-alertmanager.mira.svc.cluster.local:9093
+
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets:
+              - 127.0.0.1:9090
+
+      # API and worker metrics share the Redis-backed registry exposed by API.
+      - job_name: mira-api
+        metrics_path: /metrics/prometheus
+        static_configs:
+          - targets:
+              - mira-api.mira.svc.cluster.local:80
+
+      - job_name: kubernetes-cadvisor
+        scheme: https
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - target_label: __address__
+            replacement: kubernetes.default.svc.cluster.local:443
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: __metrics_path__
+            regex: (.+)
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+
+  mira-alerts.yml: |
+    groups:
+      - name: mira-application
+        rules:
+          - alert: MiraApiTargetDown
+            expr: up{job="mira-api"} == 0
+            for: 2m
+            labels:
+              severity: critical
+              service: mira-api
+            annotations:
+              summary: MiRa API metrics target is unavailable
+              description: Prometheus has been unable to scrape the MiRa API for more than two minutes.
+
+          - alert: MiraApiHighErrorRate
+            expr: |
+              (
+                sum(rate(api_requests_total{status=~"5.."}[5m]))
+                /
+                clamp_min(sum(rate(api_requests_total[5m])), 0.000001)
+              ) > 0.05
+            for: 10m
+            labels:
+              severity: critical
+              service: mira-api
+            annotations:
+              summary: MiRa API 5xx rate exceeds 5 percent
+              description: More than 5 percent of API requests have returned 5xx responses for ten minutes.
+
+          - alert: MiraApiHighP95Latency
+            expr: |
+              histogram_quantile(
+                0.95,
+                sum by (le) (rate(api_request_duration_seconds_bucket[5m]))
+              ) > 2
+            for: 10m
+            labels:
+              severity: warning
+              service: mira-api
+            annotations:
+              summary: MiRa API p95 latency exceeds two seconds
+              description: API p95 request latency has exceeded two seconds for ten minutes.
+
+          - alert: MiraOutboxBacklogStalled
+            expr: api_outbox_oldest_pending_age_seconds > 120
+            for: 5m
+            labels:
+              severity: critical
+              service: mira-outbox-relay
+            annotations:
+              summary: MiRa outbox dispatch is stalled
+              description: The oldest pending outbox message has been waiting for more than two minutes.
+
+          - alert: MiraOutboxDeadMessages
+            expr: api_outbox_dead_messages > 0
+            for: 1m
+            labels:
+              severity: critical
+              service: mira-outbox-relay
+            annotations:
+              summary: MiRa has dead outbox messages
+              description: One or more outbox messages exhausted their relay attempts and require investigation.
+
+          - alert: MiraWorkerProcessingFailures
+            expr: increase(app_reports_processing_failed_total[15m]) > 0
+            labels:
+              severity: warning
+              service: mira-worker
+            annotations:
+              summary: MiRa worker report processing failed
+              description: At least one report reached a failed processing outcome in the last fifteen minutes.
+
+          - alert: MiraPrometheusRuleEvaluationFailures
+            expr: increase(prometheus_rule_evaluation_failures_total[5m]) > 0
+            for: 2m
+            labels:
+              severity: warning
+              service: mira-prometheus
+            annotations:
+              summary: Prometheus cannot evaluate one or more rules
+              description: Review the Prometheus rule status and server logs.

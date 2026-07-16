@@ -1,0 +1,56 @@
+@if (showShell()) {
+  <mat-sidenav-container class="admin-shell">
+    <mat-sidenav class="admin-sidenav" mode="side" opened>
+      <a class="brand" routerLink="/scan" aria-label="MY SEO home">
+        <mat-icon aria-hidden="true">radar</mat-icon>
+        <span>MY SEO</span>
+      </a>
+
+      <mat-divider />
+
+      <mat-nav-list aria-label="Primary navigation">
+        <a mat-list-item routerLink="/scan" routerLinkActive="active-link">
+          <mat-icon matListItemIcon aria-hidden="true">travel_explore</mat-icon>
+          <span matListItemTitle>Scan</span>
+        </a>
+        <a mat-list-item routerLink="/websites" routerLinkActive="active-link">
+          <mat-icon matListItemIcon aria-hidden="true">dns</mat-icon>
+          <span matListItemTitle>Websites</span>
+        </a>
+        @if (isAdmin()) {
+          <a mat-list-item routerLink="/admin" routerLinkActive="active-link">
+            <mat-icon matListItemIcon aria-hidden="true">admin_panel_settings</mat-icon>
+            <span matListItemTitle>Administration</span>
+          </a>
+        }
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav-content>
+      <mat-toolbar class="admin-toolbar">
+        <div class="toolbar-title">
+          <span>Website scan console</span>
+        </div>
+
+        <span class="toolbar-spacer"></span>
+
+        @if (session(); as currentSession) {
+          <span class="session-name">{{ currentSession.displayName }}</span>
+        }
+
+        <button mat-stroked-button type="button" (click)="signOut()" [disabled]="signingOut()">
+          <mat-icon aria-hidden="true">logout</mat-icon>
+          Sign out
+        </button>
+      </mat-toolbar>
+
+      <main class="app-main with-shell">
+        <router-outlet />
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+} @else {
+  <main class="app-main">
+    <router-outlet />
+  </main>
+}

@@ -1,0 +1,70 @@
+name: Authenticated load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read is non-mutating; lifecycle creates reports and jobs
+        type: choice
+        options: [read, lifecycle]
+        default: read
+        required: true
+      duration:
+        description: k6 duration such as 2m
+        type: string
+        default: 2m
+        required: true
+      reports_per_minute:
+        description: Used only by lifecycle mode; stay below API rate limits
+        type: number
+        default: 30
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authenticated-load-test
+  cancel-in-progress: false
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: load-test
+    env:
+      BASE_URL: ${{ secrets.MIRA_LOAD_BASE_URL }}
+      OIDC_TOKEN_URL: ${{ secrets.MIRA_LOAD_OIDC_TOKEN_URL }}
+      OIDC_CLIENT_ID: ${{ secrets.MIRA_LOAD_OIDC_CLIENT_ID }}
+      OIDC_CLIENT_SECRET: ${{ secrets.MIRA_LOAD_OIDC_CLIENT_SECRET }}
+      TEST_MODE: ${{ inputs.mode }}
+      DURATION: ${{ inputs.duration }}
+      REPORTS_PER_MINUTE: ${{ inputs.reports_per_minute }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Require load-test secrets
+        shell: bash
+        run: |
+          for name in BASE_URL OIDC_TOKEN_URL OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required load-test Environment secret for ${name}."
+              exit 1
+            fi
+          done
+
+      - name: Run authenticated k6 profile
+        run: |
+          docker run --rm \
+            -e BASE_URL \
+            -e OIDC_TOKEN_URL \
+            -e OIDC_CLIENT_ID \
+            -e OIDC_CLIENT_SECRET \
+            -e TEST_MODE \
+            -e DURATION \
+            -e REPORTS_PER_MINUTE \
+            -v "$GITHUB_WORKSPACE/load-tests/k6:/scripts:ro" \
+            grafana/k6:2.1.0 run /scripts/mira.js
+

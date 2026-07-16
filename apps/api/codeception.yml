@@ -1,0 +1,19 @@
+namespace: App\Tests
+support_dir: tests/_support
+output_dir: tests/_output
+paths:
+  tests: tests
+  output: tests/_output
+  data: tests/_data
+  support: tests/_support
+
+suites:
+  api:
+    actor: ApiTester
+    path: Api
+    modules:
+      enabled:
+        - REST:
+            url: http://localhost:8888
+            depends: PhpBrowser
+            content_type: application/json

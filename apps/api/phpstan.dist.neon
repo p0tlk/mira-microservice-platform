@@ -1,0 +1,11 @@
+parameters:
+    level: 10
+    paths:
+        - bin/
+        - config/
+        - public/
+        - src/
+        - tests/
+    excludePaths:
+        analyse:
+            - tests/_support/_generated/*

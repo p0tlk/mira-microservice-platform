@@ -1,0 +1,50 @@
+<section class="admin-page">
+  <header>
+    <p class="eyebrow">Restricted area</p>
+    <h1>Administration</h1>
+    <p>
+      Administrative navigation and controls are visible only to identities with the admin role.
+    </p>
+  </header>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar aria-hidden="true">admin_panel_settings</mat-icon>
+      <mat-card-title>Current administrator</mat-card-title>
+      <mat-card-subtitle>{{ session()?.displayName }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p>Granted application roles</p>
+      <mat-chip-set aria-label="Granted roles">
+        @for (role of roles(); track role) {
+          <mat-chip>{{ role }}</mat-chip>
+        }
+      </mat-chip-set>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar aria-hidden="true">verified_user</mat-icon>
+      <mat-card-title>Backend authorization</mat-card-title>
+      <mat-card-subtitle
+        >The API independently enforces ROLE_ADMIN on this request.</mat-card-subtitle
+      >
+    </mat-card-header>
+    <mat-card-content class="backend-status">
+      @if (loading()) {
+        <mat-spinner diameter="28" aria-label="Checking backend admin authorization"></mat-spinner>
+        <span>Checking API authorization...</span>
+      } @else if (error(); as message) {
+        <div class="status-error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ message }}</span>
+        </div>
+        <button mat-stroked-button type="button" (click)="loadAdminStatus()">Retry check</button>
+      } @else if (backendStatus(); as status) {
+        <mat-icon class="status-ok" aria-hidden="true">check_circle</mat-icon>
+        <strong>API status: {{ status }}</strong>
+      }
+    </mat-card-content>
+  </mat-card>
+</section>

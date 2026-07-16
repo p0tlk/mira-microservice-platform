@@ -1,0 +1,232 @@
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      APP_ENV: test
+      APP_DEBUG: 1
+      APP_SECRET: ci-only-secret
+      DEFAULT_URI: http://127.0.0.1:8888
+      DATABASE_URL: postgresql://app:ci@127.0.0.1:5432/app?serverVersion=16&charset=utf8
+      MESSENGER_TRANSPORT_DSN: amqp://guest:guest@127.0.0.1:5672/%2f
+      REDIS_DSN: redis://127.0.0.1:6379
+      PROM_METRICS_DSN: redis://127.0.0.1:6379
+      LOCK_DSN: redis://127.0.0.1:6379
+      KEYCLOAK_ISSUER: http://127.0.0.1:8081/realms/mira
+      KEYCLOAK_JWKS_URI: http://127.0.0.1:8081/realms/mira/protocol/openid-connect/certs
+      KEYCLOAK_AUDIENCE: mira-api
+      KEYCLOAK_CLIENT_ID: mira-api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:3-management-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js for contract validation
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: apcu, amqp, ctype, iconv, intl, mbstring, opentelemetry, pcntl, pdo_pgsql, redis
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: backend-composer-${{ runner.os }}-${{ hashFiles('apps/api/composer.lock', 'apps/worker/composer.lock') }}
+          restore-keys: backend-composer-${{ runner.os }}-
+
+      - name: Validate Composer metadata
+        run: |
+          composer validate --working-dir=apps/api --strict
+          composer validate --working-dir=apps/worker --strict
+
+      - name: Install backend dependencies
+        run: |
+          composer install --working-dir=apps/api --no-interaction --prefer-dist --no-progress --no-scripts
+          composer install --working-dir=apps/worker --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Audit locked backend dependencies
+        run: |
+          composer audit --working-dir=apps/api --locked
+          composer audit --working-dir=apps/worker --locked
+
+      - name: Validate canonical event contract
+        run: |
+          npm ci --prefix .github/contract-validation --ignore-scripts
+          node .github/contract-validation/validate.mjs
+
+      - name: Verify real producer-consumer compatibility
+        run: php apps/worker/tests/Contract/ReportJobProducerCompatibility.php
+
+      - name: API quality checks
+        run: |
+          composer --working-dir=apps/api lint:yaml
+          composer --working-dir=apps/api lint:container
+          composer --working-dir=apps/api phpstan
+          composer --working-dir=apps/api test
+          (cd apps/api && php vendor/bin/rector process --dry-run)
+
+      - name: Worker quality checks
+        run: |
+          composer --working-dir=apps/worker test
+          composer --working-dir=apps/worker analyse
+          composer --working-dir=apps/worker lint:yaml
+          composer --working-dir=apps/worker lint:container
+          (cd apps/worker && php vendor/bin/rector process --dry-run)
+
+      - name: Build test schema from API migrations
+        run: |
+          php apps/api/bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+          php apps/api/bin/console doctrine:schema:validate --env=test
+
+      - name: Backend integration tests
+        env:
+          RUN_INTEGRATION_TESTS: 1
+        run: |
+          composer --working-dir=apps/api test:integration
+          composer --working-dir=apps/worker test:integration
+          php apps/api/tests/Contract/ApiWorkerEndToEnd.php
+
+      - name: Lint and warm production API container
+        env:
+          APP_ENV: prod
+          APP_DEBUG: 0
+        run: |
+          php apps/api/bin/console lint:container --env=prod --no-debug
+          php apps/api/bin/console cache:warmup --env=prod --no-debug
+
+      - name: Start test API
+        shell: bash
+        run: |
+          cd apps/api
+          php -S 127.0.0.1:8888 -t public public/index.php > /tmp/mira-api.log 2>&1 &
+          echo $! > /tmp/mira-api.pid
+          for _ in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8888/health/live > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mira-api.log
+          exit 1
+
+      - name: Validate OpenAPI and HTTP smoke tests
+        run: |
+          php apps/api/bin/console app:openapi:validate
+          composer --working-dir=apps/api test:api
+
+      - name: Show API log on failure
+        if: failure()
+        run: cat /tmp/mira-api.log 2>/dev/null || true
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Type-check application
+        run: npx tsc --noEmit --project tsconfig.app.json
+
+      - name: Unit tests
+        run: npm test -- --watch=false
+
+      - name: Production build
+        run: npm run build
+
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.30.0
+
+      - name: Render Kubernetes targets
+        run: |
+          kubectl kustomize deploy/kubernetes > /dev/null
+          kubectl kustomize deploy/kubernetes/overlays/production > /dev/null
+
+      - name: Validate Kubernetes schemas
+        shell: pwsh
+        run: .github/scripts/validate-kubernetes.ps1
+
+      - name: Validate observability Compose model
+        run: docker compose -f compose.observability.yaml config --quiet
+
+      - name: Reject local secret files
+        shell: bash
+        run: test ! -e deploy/kubernetes/secret.local.yaml

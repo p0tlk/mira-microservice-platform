@@ -1,0 +1,20 @@
+framework:
+    messenger:
+        transports:
+            async_test:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                serializer: App\Messenger\Serialization\ReportJobTransportSerializer
+                retry_strategy:
+                    service: App\Messenger\Retry\RejectDecodingFailedMessageRetryStrategy
+                options:
+                    exchange:
+                        name: app_jobs_exchange_test
+                        type: direct
+                        default_publish_routing_key: app_jobs
+                    queues:
+                        app_jobs_test:
+                            binding_keys:
+                                - app_jobs
+
+        routing:
+            App\Model\ReportJob: async_test

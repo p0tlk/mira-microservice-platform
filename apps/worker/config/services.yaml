@@ -1,0 +1,70 @@
+parameters:
+    env(MESSENGER_ASYNC_RETRY_MAX_RETRIES): '3'
+    env(MESSENGER_ASYNC_RETRY_DELAY_MS): '1000'
+    env(MESSENGER_ASYNC_RETRY_MULTIPLIER): '2'
+    env(MESSENGER_ASYNC_RETRY_MAX_DELAY_MS): '30000'
+    env(MESSENGER_ASYNC_RETRY_JITTER): '0.1'
+    app.default_report_claim_ttl_seconds: 1800
+    app.default_worker_namespace: 'worker'
+    app.default_app_namespace: 'app'
+    app.report_claim_ttl_seconds: '%env(int:default:app.default_report_claim_ttl_seconds:REPORT_CLAIM_TTL_SECONDS)%'
+    app.worker_namespace: '%env(string:default:app.default_worker_namespace:WORKER_NAMESPACE)%'
+    app.app_namespace: '%env(string:default:app.default_app_namespace:APP_NAMESPACE)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $reportClaimTtlSeconds: '%app.report_claim_ttl_seconds%'
+            $workerNamespace: '%app.worker_namespace%'
+            $appNamespace: '%app.app_namespace%'
+
+    _instanceof:
+        App\Handler\Failure\JobFailureHandlerInterface:
+            tags: ['app.job_failure_handler']
+        # Auto-tag only leaf contributors. Category composites implement the
+        # consumer interface instead, so they cannot enter their own iterator.
+        App\Metrics\ReportJob\ReportJobMetricContributorInterface:
+            tags: ['app.report_job_metrics']
+
+    App\:
+        resource: '../src/'
+
+    Prometheus\CollectorRegistry: '@prometheus_metrics_bundle.collector_registry'
+
+    # Handlers type-hint the category interface; the composite fans out to all
+    # services tagged as report-job metric contributors.
+    App\Metrics\ReportJob\ReportJobMetricsInterface: '@App\Metrics\ReportJob\ReportJobMetricsComposite'
+    App\Service\ReportJob\ReportJobOutcomeRecorderInterface: '@App\Service\ReportJob\ReportJobOutcomeRecorder'
+    App\Service\WSPService\ProcessingDelayInterface: '@App\Service\WSPService\RandomizedProcessingDelay'
+
+    App\Service\Log\ReportLogJobService:
+        arguments:
+            $logger: '@monolog.logger.job_processing'
+
+    App\Messenger\Retry\RejectDecodingFailedMessageRetryStrategy:
+        arguments:
+            $maxRetries: '%env(int:MESSENGER_ASYNC_RETRY_MAX_RETRIES)%'
+            $delayMilliseconds: '%env(int:MESSENGER_ASYNC_RETRY_DELAY_MS)%'
+            $multiplier: '%env(float:MESSENGER_ASYNC_RETRY_MULTIPLIER)%'
+            $maxDelayMilliseconds: '%env(int:MESSENGER_ASYNC_RETRY_MAX_DELAY_MS)%'
+            $jitter: '%env(float:MESSENGER_ASYNC_RETRY_JITTER)%'
+
+    app.failed_transport_php_serializer:
+        class: Symfony\Component\Messenger\Transport\Serialization\PhpSerializer
+
+    App\Messenger\Serialization\FailureTransportSerializer:
+        arguments:
+            $inner: '@app.failed_transport_php_serializer'
+
+    App\Metrics\ReportJob\ReportJobMetricsComposite:
+        arguments:
+            $metrics: !tagged_iterator app.report_job_metrics
+
+    App\EventListener\WorkerMetricsListener:
+        arguments:
+            $failureHandlers: !tagged_iterator app.job_failure_handler
+
+
+

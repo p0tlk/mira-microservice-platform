@@ -1,0 +1,291 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mira-elasticsearch
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-elasticsearch
+    app.kubernetes.io/component: log-storage
+    app.kubernetes.io/part-of: mira
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mira-elasticsearch
+  ports:
+    - name: http
+      port: 9200
+      targetPort: http
+      protocol: TCP
+      appProtocol: http
+    - name: transport
+      port: 9300
+      targetPort: transport
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mira-elasticsearch
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-elasticsearch
+    app.kubernetes.io/component: log-storage
+    app.kubernetes.io/part-of: mira
+spec:
+  serviceName: mira-elasticsearch
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mira-elasticsearch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-elasticsearch
+        app.kubernetes.io/component: log-storage
+        app.kubernetes.io/part-of: mira
+    spec:
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: elasticsearch
+          image: docker.elastic.co/elasticsearch/elasticsearch:9.4.3
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: cluster.name
+              value: mira-local
+            - name: node.name
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: discovery.type
+              value: single-node
+            - name: xpack.security.enabled
+              value: "false"
+            - name: xpack.security.enrollment.enabled
+              value: "false"
+            - name: node.store.allow_mmap
+              value: "false"
+            - name: ES_JAVA_OPTS
+              value: -Xms512m -Xmx512m
+          ports:
+            - name: http
+              containerPort: 9200
+              protocol: TCP
+            - name: transport
+              containerPort: 9300
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /_cluster/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: mira-elasticsearch
+          app.kubernetes.io/component: log-storage
+          app.kubernetes.io/part-of: mira
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mira-kibana
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-kibana
+    app.kubernetes.io/component: log-visualization
+    app.kubernetes.io/part-of: mira
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mira-kibana
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-kibana
+        app.kubernetes.io/component: log-visualization
+        app.kubernetes.io/part-of: mira
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kibana
+          image: docker.elastic.co/kibana/kibana:9.4.3
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ELASTICSEARCH_HOSTS
+              value: '["http://mira-elasticsearch:9200"]'
+            - name: SERVER_HOST
+              value: 0.0.0.0
+            - name: TELEMETRY_ENABLED
+              value: "false"
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=768
+          ports:
+            - name: http
+              containerPort: 5601
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mira-kibana
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-kibana
+    app.kubernetes.io/component: log-visualization
+    app.kubernetes.io/part-of: mira
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mira-kibana
+  ports:
+    - name: http
+      port: 5601
+      targetPort: http
+      protocol: TCP
+      appProtocol: http
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mira-kibana-setup
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-kibana-setup
+    app.kubernetes.io/component: log-visualization
+    app.kubernetes.io/part-of: mira
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-kibana-setup
+        app.kubernetes.io/component: log-visualization
+        app.kubernetes.io/part-of: mira
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: setup-data-view
+          image: docker.elastic.co/kibana/kibana:9.4.3
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until curl --fail --silent --connect-timeout 2 --max-time 5 \
+                http://mira-kibana:5601/api/status >/dev/null; do
+                echo "Waiting for Kibana..."
+                sleep 2
+              done
+
+              curl --fail --silent --show-error --output /dev/null \
+                --request POST \
+                --header 'Content-Type: application/json' \
+                --header 'kbn-xsrf: true' \
+                --data '{"data_view":{"id":"mira-logs","title":"mira-logs-*","name":"MiRa Logs","timeFieldName":"@timestamp","allowNoIndex":true},"override":true}' \
+                http://mira-kibana:5601/api/data_views/data_view
+
+              curl --fail --silent --show-error --output /dev/null \
+                --request POST \
+                --header 'Content-Type: application/json' \
+                --header 'kbn-xsrf: true' \
+                --data '{"data_view_id":"mira-logs","force":true}' \
+                http://mira-kibana:5601/api/data_views/default
+
+              echo "MiRa Logs data view is ready and selected by default."
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

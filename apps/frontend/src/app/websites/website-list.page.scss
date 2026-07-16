@@ -1,0 +1,18 @@
+.table-card {
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-low);
+}
+
+table {
+  width: 100%;
+}
+
+th:last-child,
+td:last-child {
+  width: 130px;
+  text-align: right;
+}
+
+td {
+  word-break: break-word;
+}
