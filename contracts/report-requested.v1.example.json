@@ -1,0 +1,9 @@
+{
+  "type": "report.requested",
+  "version": 1,
+  "message_id": "019f58b6-7d76-76a7-8f98-01d2d15b1a0e",
+  "occurred_at": "2026-07-13T08:00:00.000Z",
+  "payload": {
+    "report_id": "019f58b6-7d76-76a7-8f98-01d2d15b1a0e"
+  }
+}

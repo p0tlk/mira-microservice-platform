@@ -1,0 +1,8 @@
+{
+  "apiBaseUrl": "/api",
+  "keycloak": {
+    "url": "https://id.example.com",
+    "realm": "mira",
+    "clientId": "mira-frontend"
+  }
+}

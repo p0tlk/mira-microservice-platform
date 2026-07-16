@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mira-backend-config
+  namespace: mira
+  labels:
+    app.kubernetes.io/part-of: mira
+data:
+  APP_ENV: "prod"
+  APP_DEBUG: "0"
+  OTEL_PHP_AUTOLOAD_ENABLED: "true"
+  OTEL_TRACES_EXPORTER: "otlp"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.mira.svc.cluster.local:4318"
+  OTEL_PROPAGATORS: "tracecontext,baggage"
+  DEFAULT_URI: "http://mira-api.mira.svc.cluster.local"
+  # Trust only the immediate frontend/API proxy hop. The browser-facing nginx
+  # replaces caller-provided X-Forwarded-For before the API appends that hop.
+  SYMFONY_TRUSTED_PROXIES: "127.0.0.1,REMOTE_ADDR"
+  REDIS_HOST: "redis.mira.svc.cluster.local"
+  REDIS_PORT: "6379"
+  REDIS_DSN: "redis://redis.mira.svc.cluster.local:6379"
+  RABBITMQ_MANAGEMENT_URL: "http://rabbitmq.mira.svc.cluster.local:15672/"
+  PROM_METRICS_DSN: "redis://redis.mira.svc.cluster.local:6379"
+  LOCK_DSN: "redis://redis.mira.svc.cluster.local:6379"
+  REPORT_CREATE_RATE_LIMIT_MAX: "60"
+  REPORT_CREATE_RATE_LIMIT_WINDOW: "60"
+  REPORT_CREATE_MAX_BODY_BYTES: "4096"
+  MESSENGER_ASYNC_RETRY_MAX_RETRIES: "3"
+  MESSENGER_ASYNC_RETRY_DELAY_MS: "1000"
+  MESSENGER_ASYNC_RETRY_MULTIPLIER: "2"
+  MESSENGER_ASYNC_RETRY_MAX_DELAY_MS: "30000"
+  MESSENGER_ASYNC_RETRY_JITTER: "0.1"
+  OUTBOX_RELAY_MAX_ATTEMPTS: "5"
+  OUTBOX_RELAY_LEASE_INTERVAL: "PT5M"
+  OUTBOX_RELAY_RETRY_DELAY_INTERVAL: "PT30S"
+  CONSUMER_IDEMPOTENCY_LEASE_INTERVAL: "PT5M"
+  REPORT_CLAIM_TTL_SECONDS: "1800"
+  WORKER_NAMESPACE: "worker"
+  APP_NAMESPACE: "app"
+  KEYCLOAK_ISSUER: "http://localhost:8081/realms/mira"
+  KEYCLOAK_JWKS_URI: "http://mira-keycloak.mira.svc.cluster.local:8080/realms/mira/protocol/openid-connect/certs"
+  KEYCLOAK_AUDIENCE: "mira-api"
+  KEYCLOAK_CLIENT_ID: "mira-api"

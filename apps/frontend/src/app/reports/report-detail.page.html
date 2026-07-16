@@ -1,0 +1,418 @@
+<section class="public-report">
+  <nav class="report-nav" aria-label="Report navigation">
+    <a class="brand" routerLink="/scan" aria-label="MY SEO home">
+      <mat-icon aria-hidden="true">radar</mat-icon>
+      <span>MY SEO</span>
+    </a>
+
+    <div class="report-nav-actions">
+      <a mat-button routerLink="/websites">Websites</a>
+      @if (isAdmin()) {
+        <a mat-button routerLink="/admin">Administration</a>
+      }
+      <button mat-stroked-button type="button" (click)="refresh()" [disabled]="currentLoading() || isDemoReport()">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Refresh
+      </button>
+      <button mat-stroked-button type="button" (click)="signOut()" [disabled]="signingOut()">
+        Sign out
+      </button>
+    </div>
+  </nav>
+
+  <header class="report-hero">
+    <p class="eyebrow">{{ reportEyebrow() }}</p>
+    <h1>{{ reportTitle() }}</h1>
+    <p>{{ reportIntro() }}</p>
+  </header>
+
+  @if (currentError(); as message) {
+    <div class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  @if (currentReport(); as report) {
+    <mat-card appearance="outlined" class="progress-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-chip-set aria-label="Report status">
+            <mat-chip [class]="statusClass(report.status)">{{ statusLabel(report.status) }}</mat-chip>
+          </mat-chip-set>
+        </mat-card-title>
+        <mat-card-subtitle>{{ report.website || 'Website URL is not available yet' }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <mat-progress-bar mode="determinate" [value]="progressValue(report)"></mat-progress-bar>
+
+        <dl class="report-grid">
+          <div>
+            <dt>Progress</dt>
+            <dd>{{ progressValue(report) }}%</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ report.created_at || 'Pending' }}</dd>
+          </div>
+          <div>
+            <dt>Dispatched</dt>
+            <dd>{{ report.dispatched_at || 'Pending' }}</dd>
+          </div>
+          <div>
+            <dt>Polling</dt>
+            <dd>{{ isDemoReport() ? 'Demo' : store.isPolling() ? 'Active' : 'Stopped' }}</dd>
+          </div>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    @if (report.status === 'failed') {
+      <mat-card appearance="outlined" class="failed-card">
+        <mat-card-content>
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <div>
+            <h2>Scan failed</h2>
+            <p>The worker could not finish this scan. Try another URL or refresh if the backend retries it.</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    } @else if (isSummaryReady(report)) {
+      <section class="summary-section" aria-label="Report summary">
+        <mat-card appearance="outlined" class="score-card">
+          <mat-card-content>
+            <p>SEO preview score</p>
+            <strong>{{ previewScore }}</strong>
+            <span>/100</span>
+            <small>Initial public score based on the preview scan.</small>
+          </mat-card-content>
+        </mat-card>
+
+        @for (item of previewSummary; track item.label) {
+          <mat-card appearance="outlined" class="summary-card">
+            <mat-card-content>
+              <p>{{ item.label }}</p>
+              <h2>{{ item.value }}</h2>
+              <span>{{ item.detail }}</span>
+            </mat-card-content>
+          </mat-card>
+        }
+      </section>
+
+      <dl class="report-grid facts-row" aria-label="Preview facts">
+        @for (fact of previewFacts; track fact.label) {
+          <div>
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (isUnlockedDemo()) {
+        <mat-card appearance="outlined" class="locked-card">
+          <mat-card-content>
+            <div class="locked-copy">
+              <mat-icon aria-hidden="true">verified</mat-icon>
+              <div>
+                <p class="eyebrow">Full report example</p>
+                <h2>Desktop audit mock for {{ report.website }}.</h2>
+                <p>Modeled after PageSpeed-style reports with category scores, lab metrics, opportunities, and diagnostics.</p>
+              </div>
+            </div>
+
+            <mat-divider />
+
+            <section class="audit-score-grid" aria-label="Audit category scores">
+              @for (score of auditScores; track score.label) {
+                <article class="audit-score-card">
+                  <div
+                    class="score-ring"
+                    [class.score-good]="score.tone === 'score-good'"
+                    [class.score-great]="score.tone === 'score-great'"
+                  >
+                    <strong>{{ score.value }}</strong>
+                  </div>
+                  <div>
+                    <p>{{ score.label }}</p>
+                    <span>{{ score.detail }}</span>
+                  </div>
+                </article>
+              }
+            </section>
+
+            <section class="audit-section" aria-label="Core Web Vitals and lab metrics">
+              <div class="audit-section-heading">
+                <div>
+                  <p class="eyebrow">Core Web Vitals</p>
+                  <h3>Lab metrics look healthy on desktop.</h3>
+                </div>
+                <span class="audit-pill">Passed</span>
+              </div>
+
+              <div class="metric-grid">
+                @for (metric of webVitalMetrics; track metric.short) {
+                  <article class="metric-tile">
+                    <span>{{ metric.short }}</span>
+                    <strong>{{ metric.value }}</strong>
+                    <p>{{ metric.label }}</p>
+                    <small>{{ metric.status }}</small>
+                  </article>
+                }
+              </div>
+            </section>
+
+            <section class="audit-analytics-grid" aria-label="Speed and crawl analytics">
+              <article class="audit-section latency-panel">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">Latency</p>
+                    <h3>Request timing breakdown.</h3>
+                  </div>
+                  <span class="audit-pill">1.6 s idle</span>
+                </div>
+
+                <div class="latency-chart" aria-label="Mock latency chart">
+                  @for (point of latencyTimeline; track point.label) {
+                    <div class="latency-bar">
+                      <i [style.height.%]="point.value"></i>
+                      <strong>{{ point.metric }}</strong>
+                      <span>{{ point.label }}</span>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="audit-section">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">Page weight</p>
+                    <h3>Resource budget.</h3>
+                  </div>
+                </div>
+
+                <div class="resource-list">
+                  @for (resource of resourceBudget; track resource.label) {
+                    <div>
+                      <span>{{ resource.label }}</span>
+                      <strong>{{ resource.value }}</strong>
+                      <i><b [style.width.%]="resource.percent"></b></i>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="audit-section">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">Crawl</p>
+                    <h3>Pages discovered.</h3>
+                  </div>
+                </div>
+
+                <div class="crawl-grid">
+                  @for (item of crawlBreakdown; track item.label) {
+                    <div>
+                      <strong>{{ item.value }}</strong>
+                      <span>{{ item.label }}</span>
+                      <p>{{ item.detail }}</p>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="audit-section">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">Trend</p>
+                    <h3>Issue mix.</h3>
+                  </div>
+                </div>
+
+                <div class="trend-list">
+                  @for (trend of issueTrend; track trend.label) {
+                    <div>
+                      <span>{{ trend.label }}</span>
+                      <strong>{{ trend.value }}</strong>
+                      <i><b [style.width.%]="trend.percent"></b></i>
+                    </div>
+                  }
+                </div>
+              </article>
+            </section>
+
+            <section class="audit-two-column" aria-label="Full report details">
+              <article class="audit-section">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">Opportunities</p>
+                    <h3>Fixes worth doing first.</h3>
+                  </div>
+                </div>
+
+                <div class="recommendation-list">
+                  @for (item of opportunities; track item.title) {
+                    <div>
+                      <span>{{ item.impact }}</span>
+                      <strong>{{ item.title }}</strong>
+                      <p>{{ item.detail }}</p>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="audit-section">
+                <div class="audit-section-heading">
+                  <div>
+                    <p class="eyebrow">SEO checks</p>
+                    <h3>Search basics and page code.</h3>
+                  </div>
+                </div>
+
+                <div class="seo-check-grid">
+                  @for (check of seoChecks; track check.label) {
+                    <div>
+                      <span>{{ check.value }}</span>
+                      <strong>{{ check.label }}</strong>
+                      <p>{{ check.detail }}</p>
+                    </div>
+                  }
+                </div>
+              </article>
+            </section>
+
+            <section class="audit-section" aria-label="Keyword and content signals">
+              <div class="audit-section-heading">
+                <div>
+                  <p class="eyebrow">Search terms</p>
+                  <h3>Words people may actually search for.</h3>
+                </div>
+                <span class="audit-pill">Content scan</span>
+              </div>
+
+              <div class="keyword-layout">
+                <div class="keyword-list">
+                  @for (keyword of keywordSignals; track keyword.term) {
+                    <article>
+                      <div>
+                        <strong>{{ keyword.term }}</strong>
+                        <span>{{ keyword.score }}</span>
+                      </div>
+                      <p>{{ keyword.detail }}</p>
+                    </article>
+                  }
+                </div>
+
+                <div class="content-signal-grid">
+                  @for (signal of contentSignals; track signal.label) {
+                    <article>
+                      <span>{{ signal.label }}</span>
+                      <strong>{{ signal.value }}</strong>
+                      <p>{{ signal.detail }}</p>
+                    </article>
+                  }
+                </div>
+              </div>
+            </section>
+
+            <section class="audit-section" aria-label="Diagnostics">
+              <div class="audit-section-heading">
+                <div>
+                  <p class="eyebrow">Diagnostics</p>
+                  <h3>Extra notes from the mock scan.</h3>
+                </div>
+              </div>
+
+              <ul class="diagnostic-list">
+                @for (diagnostic of diagnostics; track diagnostic) {
+                  <li>
+                    <mat-icon aria-hidden="true">check_circle</mat-icon>
+                    <span>{{ diagnostic }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <mat-card appearance="outlined" class="locked-card">
+          <mat-card-content>
+            <div class="locked-copy">
+              <mat-icon aria-hidden="true">lock</mat-icon>
+              <div>
+                <p class="eyebrow">Full report locked</p>
+                <h2>Create an account to unlock the complete SEO audit.</h2>
+                <p>
+                  Premium accounts can run unlimited reports, keep scan history, and open every detailed recommendation.
+                </p>
+              </div>
+            </div>
+
+            <mat-divider />
+
+            <section class="paywall-preview" aria-label="Locked full report preview">
+              <div class="preview-grid">
+                @for (preview of paywallPreview; track preview.title) {
+                  <article class="preview-panel">
+                    <div>
+                      <span>{{ preview.title }}</span>
+                      <strong>{{ preview.metric }}</strong>
+                    </div>
+                    @for (row of preview.rows; track row) {
+                      <p>{{ row }}</p>
+                    }
+                  </article>
+                }
+              </div>
+
+              <div class="paywall-overlay">
+                <mat-icon aria-hidden="true">lock</mat-icon>
+                <h3>Unlock the complete audit</h3>
+                <p>See every issue, source URL, priority, and recommendation after creating an account.</p>
+              </div>
+            </section>
+
+            <div class="locked-grid">
+              <mat-list aria-label="Locked report sections">
+                @for (section of lockedSections; track section) {
+                  <mat-list-item>
+                    <mat-icon matListItemIcon aria-hidden="true">lock</mat-icon>
+                    <span matListItemTitle>{{ section }}</span>
+                  </mat-list-item>
+                }
+              </mat-list>
+
+              <div class="unlock-panel">
+                <h3>Unlock full report</h3>
+                <p>Make a free account for saved scans, or go premium for unlimited reports and deeper SEO exports.</p>
+                <div class="unlock-actions">
+                  <a mat-flat-button routerLink="/login" [queryParams]="{ returnUrl: '/reports/' + uuid() }">
+                    Create account
+                  </a>
+                  <a mat-stroked-button routerLink="/login" [queryParams]="{ returnUrl: '/reports/' + uuid() }">
+                    Premium
+                  </a>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    } @else {
+      <mat-card appearance="outlined" class="waiting-card">
+        <mat-card-content>
+          <mat-spinner diameter="34"></mat-spinner>
+          <div>
+            <h2>Scanning website</h2>
+            <p>The worker is building your report. This page updates automatically.</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  } @else if (currentLoading()) {
+    <div class="loading surface">
+      <mat-spinner diameter="36"></mat-spinner>
+      <span>Loading report...</span>
+    </div>
+  }
+</section>

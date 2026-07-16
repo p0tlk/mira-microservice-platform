@@ -1,0 +1,18 @@
+framework:
+    messenger:
+        transports:
+            async_test:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                serializer: App\Messenger\Serialization\ReportJobTransportSerializer
+                options:
+                    confirm_timeout: '%env(float:MESSENGER_AMQP_CONFIRM_TIMEOUT)%'
+                    exchange:
+                        name: app_jobs_exchange_test
+                        type: direct
+                    queues:
+                        app_jobs_test:
+                            binding_keys:
+                                - app_jobs
+
+        routing:
+            App\Model\ReportJob: async_test

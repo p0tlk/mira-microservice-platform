@@ -1,0 +1,79 @@
+monolog:
+    channels:
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - job_processing
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                formatter: App\Logging\EcsJsonFormatter
+                channels: ["!event", "!job_processing"]
+            job_processing:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.job-processing.log"
+                level: info
+                formatter: App\Logging\EcsJsonFormatter
+                channels: [job_processing]
+            console:
+                type: console
+                process_psr_3_messages: false
+                formatter: App\Logging\EcsJsonFormatter
+                channels: ["!event", "!doctrine", "!console"]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event", "!job_processing"]
+            job_processing:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.job-processing.log"
+                level: info
+                formatter: App\Logging\EcsJsonFormatter
+                channels: [job_processing]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                formatter: App\Logging\EcsJsonFormatter
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!deprecation", "!job_processing"]
+                formatter: App\Logging\EcsJsonFormatter
+                buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            nested:
+                type: stream
+                path: php://stderr
+                level: debug
+                formatter: App\Logging\EcsJsonFormatter
+            console:
+                type: console
+                process_psr_3_messages: false
+                formatter: App\Logging\EcsJsonFormatter
+                channels: ["!event", "!doctrine"]
+            deprecation:
+                type: stream
+                channels: [deprecation]
+                path: php://stderr
+                formatter: App\Logging\EcsJsonFormatter
+            job_processing:
+                type: stream
+                path: php://stderr
+                level: info
+                formatter: App\Logging\EcsJsonFormatter
+                channels: [job_processing]

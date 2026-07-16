@@ -1,0 +1,129 @@
+{
+    "name": "p0tlk/mira-api",
+    "description": "Symfony API for website scan jobs.",
+    "type": "project",
+    "license": "MIT",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.4",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "ext-mbstring": "*",
+        "ext-opentelemetry": "*",
+        "ext-redis": "*",
+        "artprima/prometheus-metrics-bundle": "^1.22",
+        "doctrine/doctrine-bundle": "^3.2.3",
+        "doctrine/doctrine-migrations-bundle": "^4.0",
+        "doctrine/orm": "^3.6",
+        "firebase/php-jwt": "^7.1",
+        "guzzlehttp/psr7": "^2.12",
+        "nelmio/api-doc-bundle": "^5.10",
+        "open-telemetry/api": "^1.9",
+        "open-telemetry/exporter-otlp": "^1.4",
+        "open-telemetry/opentelemetry-auto-symfony": "^1.3",
+        "open-telemetry/sdk": "^1.14",
+        "phpdocumentor/reflection-docblock": "^6.0",
+        "phpstan/phpdoc-parser": "^2.3",
+        "symfony/amqp-messenger": "^8.0",
+        "symfony/asset": "^8.1",
+        "symfony/console": "^8.0",
+        "symfony/doctrine-messenger": "^8.0",
+        "symfony/dotenv": "^8.1",
+        "symfony/flex": "^2.11",
+        "symfony/framework-bundle": "^8.0",
+        "symfony/http-client": "^8.1.1",
+        "symfony/lock": "^8.1",
+        "symfony/messenger": "^8.0",
+        "symfony/monolog-bundle": "^3.11.2",
+        "symfony/property-access": "^8.1",
+        "symfony/property-info": "^8.1",
+        "symfony/rate-limiter": "^8.1",
+        "symfony/runtime": "^8.1",
+        "symfony/security-bundle": "^8.0.14",
+        "symfony/serializer": "^8.1",
+        "symfony/twig-bundle": "^8.1",
+        "symfony/uid": "^8.1",
+        "symfony/validator": "^8.1",
+        "symfony/yaml": "^8.1",
+        "twig/extra-bundle": "^3.0",
+        "twig/twig": "^3.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "bump-after-update": true,
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php72": "*",
+        "symfony/polyfill-php73": "*",
+        "symfony/polyfill-php74": "*",
+        "symfony/polyfill-php80": "*",
+        "symfony/polyfill-php81": "*",
+        "symfony/polyfill-php82": "*",
+        "symfony/polyfill-php83": "*",
+        "symfony/polyfill-php84": "*"
+    },
+    "scripts": {
+        "test": "php bin/phpunit",
+        "test:integration": "php vendor/bin/phpunit tests/Integration",
+        "test:api": "php vendor/bin/codecept run api",
+        "phpstan": "php vendor/bin/phpstan analyse --memory-limit=1G",
+        "lint:container": "php bin/console lint:container",
+        "lint:schema": "php bin/console doctrine:schema:validate",
+        "lint:yaml": "php bin/console lint:yaml config --parse-tags",
+        "qa": [
+            "@lint:yaml",
+            "@lint:container",
+            "@lint:schema",
+            "@phpstan",
+            "@test",
+            "@test:api"
+        ],
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ]
+    },
+    "conflict": {
+        "symfony/symfony": "*"
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false
+        }
+    },
+    "require-dev": {
+        "codeception/codeception": "^5.3",
+        "codeception/module-phpbrowser": "^4.0",
+        "codeception/module-rest": "^3.4",
+        "codeception/module-symfony": "^3.9",
+        "phpstan/phpstan": "^2.2",
+        "psalm/plugin-symfony": "^5.3",
+        "rector/rector": "^2.5",
+        "symfony/maker-bundle": "^1.67",
+        "vimeo/psalm": "^6.16"
+    }
+}

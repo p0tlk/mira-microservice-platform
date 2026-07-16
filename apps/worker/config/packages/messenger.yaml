@@ -1,0 +1,29 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                serializer: App\Messenger\Serialization\ReportJobTransportSerializer
+                retry_strategy:
+                    service: App\Messenger\Retry\RejectDecodingFailedMessageRetryStrategy
+                options:
+                    exchange:
+                        name: app_jobs_exchange
+                        type: direct
+                        default_publish_routing_key: app_jobs
+
+                    queues:
+                        app_jobs:
+                            binding_keys:
+                                - app_jobs
+
+            failed:
+                dsn: 'doctrine://default'
+                serializer: App\Messenger\Serialization\FailureTransportSerializer
+                options:
+                    queue_name: failed
+
+        routing:
+            App\Model\ReportJob: async

@@ -1,0 +1,10 @@
+{
+  "/api": {
+    "target": "http://host.docker.internal:8888",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  }
+}

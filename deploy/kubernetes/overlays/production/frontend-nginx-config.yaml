@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mira-frontend-nginx-production
+data:
+  default.conf: |
+    map $http_x_forwarded_for $mira_forwarded_for {
+        default $http_x_forwarded_for;
+        ""      $remote_addr;
+    }
+
+    server {
+        listen 8080;
+        listen [::]:8080;
+        server_name _;
+        server_tokens off;
+
+        root /usr/share/nginx/html;
+        index index.html;
+        client_max_body_size 8k;
+
+        location = /config/runtime-config.json {
+            add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+            try_files $uri =404;
+        }
+
+        # Metrics and API documentation remain cluster-internal in production.
+        location ~ ^/api/(?:metrics(?:/|$)|doc(?:\.json|/|$)) {
+            return 404;
+        }
+
+        location /api/ {
+            proxy_pass http://mira-api:80/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $mira_forwarded_for;
+            proxy_set_header X-Forwarded-Host $host;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 30s;
+        }
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        # Keycloak's silent check-sso callback is loaded in a same-origin
+        # hidden iframe, so both frame-src and frame-ancestors must allow self.
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://id.example.com; frame-src 'self' https://id.example.com; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; base-uri 'self'; form-action 'self' https://id.example.com; frame-ancestors 'self'; object-src 'none'" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }

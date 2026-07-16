@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mira-worker
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-worker
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/part-of: mira
+spec:
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mira-worker
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-worker
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/part-of: mira
+    spec:
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: wait-for-migrations
+          image: mira-api:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until php bin/console doctrine:migrations:up-to-date --no-interaction; do
+                echo "Waiting for database migrations to complete..."
+                sleep 2
+              done
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: worker
+          image: mira-worker:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["php"]
+          args:
+            - -d
+            - apc.enable_cli=1
+            - -d
+            - opcache.enable_cli=1
+            - bin/console
+            - messenger:consume
+            - async
+            - --no-debug
+            - --time-limit=3600
+            - --memory-limit=256M
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: mira-worker
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi

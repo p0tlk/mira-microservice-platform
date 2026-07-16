@@ -1,0 +1,17 @@
+<section class="access-denied-page">
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar aria-hidden="true">lock</mat-icon>
+      <mat-card-title>Access denied</mat-card-title>
+      <mat-card-subtitle
+        >Your Keycloak account does not have the required application role.</mat-card-subtitle
+      >
+    </mat-card-header>
+    <mat-card-actions align="end">
+      <a mat-button routerLink="/scan">Back to scans</a>
+      <button mat-flat-button type="button" (click)="signOut()" [disabled]="signingOut()">
+        Sign in with another account
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</section>

@@ -1,0 +1,73 @@
+filebeat.inputs:
+  - type: container
+    paths:
+      - /var/lib/docker/containers/*/*.log
+
+processors:
+  - add_docker_metadata:
+      host: "unix:///var/run/docker.sock"
+
+  # Keep only logs from the API and worker.
+  - drop_event:
+      when:
+        not:
+          or:
+            - equals:
+                container.labels.com_docker_compose_service: "mira_api"
+            - equals:
+                container.labels.com_docker_compose_service: "mira_worker"
+
+  # Drop PHP built-in server messages and any other non-JSON output.
+  - drop_event:
+      when:
+        not:
+          regexp:
+            message: '^\s*\{'
+
+  # Decode the remaining structured JSON logs.
+  - decode_json_fields:
+      fields:
+        - message
+      target: ""
+      overwrite_keys: true
+      add_error_key: true
+      expand_keys: true
+
+  - timestamp:
+      field: datetime
+      target_field: "@timestamp"
+      layouts:
+        - "2006-01-02T15:04:05.999999Z07:00"
+      test:
+        - "2026-06-19T21:25:42.159247+00:00"
+
+  # Move ECS-compatible fields out of Monolog's context.
+  - rename:
+      when:
+        has_fields:
+          - context.event.dataset
+      fields:
+        - from: context.event
+          to: event
+        - from: context.service
+          to: service
+        - from: context.job
+          to: job
+        - from: context.labels
+          to: labels
+      ignore_missing: true
+      fail_on_error: false
+
+  - drop_fields:
+      fields:
+        - datetime
+        - context
+        - extra
+      ignore_missing: true
+
+output.elasticsearch:
+  hosts:
+    - "http://elasticsearch:9200"
+
+setup.kibana:
+  host: "http://kibana:5601"

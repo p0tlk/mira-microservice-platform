@@ -1,0 +1,11 @@
+.angular
+.git
+.github
+.idea
+.codex-backups
+dist
+node_modules
+npm-debug.log
+coverage
+.env
+.env.*

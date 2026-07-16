@@ -1,0 +1,5 @@
+# Maps roles emitted by Keycloak to Symfony security roles.
+parameters:
+    app.keycloak.external_role_mapping:
+        user: 'ROLE_USER'
+        admin: 'ROLE_ADMIN'
