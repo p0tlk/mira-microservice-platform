@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mira-outbox-relay
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-outbox-relay
+    app.kubernetes.io/component: relay
+    app.kubernetes.io/part-of: mira
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mira-outbox-relay
+      app.kubernetes.io/component: relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-outbox-relay
+        app.kubernetes.io/component: relay
+        app.kubernetes.io/part-of: mira
+    spec:
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: wait-for-migrations
+          image: mira-api:1.3.3
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until php bin/console doctrine:migrations:up-to-date --no-interaction; do
+                echo "Waiting for database migrations to complete..."
+                sleep 2
+              done
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: relay
+          image: mira-api:1.3.3
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/bin/supervisord"]
+          args: ["-n", "-c", "/etc/supervisor/supervisord.conf"]
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: mira-api
+          startupProbe:
+            exec:
+              command:
+                - /usr/bin/supervisorctl
+                - status
+                - api-outbox-relay
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command:
+                - /usr/bin/supervisorctl
+                - status
+                - api-outbox-relay
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /usr/bin/supervisorctl
+                - status
+                - api-outbox-relay
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

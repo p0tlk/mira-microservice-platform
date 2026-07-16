@@ -1,0 +1,43 @@
+.admin-page {
+  display: grid;
+  gap: 24px;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: 32px;
+}
+
+.admin-page header {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-page h1,
+.admin-page p {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  text-transform: uppercase;
+}
+
+mat-card-content {
+  padding-top: 20px;
+}
+
+.backend-status,
+.status-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.status-error {
+  color: var(--mat-sys-error);
+}
+
+.status-ok {
+  color: var(--mat-sys-primary);
+}

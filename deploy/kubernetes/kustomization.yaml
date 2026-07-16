@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mira
+resources:
+  - base
+  - dependencies-dev.yaml
+  - keycloak-dev.yaml
+  - observability/elastic-stack.yaml
+  - observability/filebeat.yaml
+configMapGenerator:
+  - name: mira-keycloak-realm
+    files:
+      - mira-realm.json=keycloak/mira-realm.json
+  - name: mira-frontend-runtime
+    files:
+      - runtime-config.json=frontend/runtime-config.json
+generatorOptions:
+  labels:
+    app.kubernetes.io/part-of: mira

@@ -1,0 +1,33 @@
+.login-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  background: var(--mat-sys-surface-container-low);
+  padding: 24px;
+}
+
+.login-card {
+  width: min(100%, 440px);
+}
+
+.login-card mat-card-content {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.login-card p {
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.login-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-error);
+}
+
+.login-card button {
+  justify-self: stretch;
+}

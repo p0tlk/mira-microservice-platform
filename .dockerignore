@@ -1,0 +1,17 @@
+.git
+.github
+**/.git
+**/.idea
+**/.vscode
+**/.angular
+**/.phpunit.cache
+**/coverage
+**/dist
+**/node_modules
+**/var
+**/vendor
+**/.env.dev
+**/.env.local
+**/.env.*.local
+deploy/kubernetes/secret.local.yaml
+

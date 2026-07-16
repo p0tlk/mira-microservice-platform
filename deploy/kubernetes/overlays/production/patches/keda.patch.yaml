@@ -1,0 +1,37 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: mira-rabbitmq-scaling-auth
+  namespace: mira
+spec:
+  secretTargetRef:
+    - parameter: username
+      name: mira-keda-secrets
+      key: RABBITMQ_SCALER_USERNAME
+    - parameter: password
+      name: mira-keda-secrets
+      key: RABBITMQ_SCALER_PASSWORD
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mira-worker
+  namespace: mira
+spec:
+  minReplicaCount: 0
+  maxReplicaCount: 50
+  fallback:
+    failureThreshold: 3
+    replicas: 2
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mira-api
+  namespace: mira
+spec:
+  minReplicaCount: 2
+  maxReplicaCount: 20
+  fallback:
+    failureThreshold: 3
+    replicas: 3

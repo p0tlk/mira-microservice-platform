@@ -1,0 +1,232 @@
+<section class="seo-landing">
+  <nav class="landing-nav" aria-label="Public navigation">
+    <a class="brand" routerLink="/scan" aria-label="MY SEO home">
+      <span>MY SEO</span>
+    </a>
+
+    <div class="nav-actions">
+      <a mat-button routerLink="/websites">Websites</a>
+      @if (isAdmin()) {
+        <a mat-button routerLink="/admin">Administration</a>
+      }
+      @if (session(); as currentSession) {
+        <span>{{ currentSession.displayName }}</span>
+      }
+      <button mat-stroked-button type="button" (click)="signOut()" [disabled]="signingOut()">
+        Sign out
+      </button>
+    </div>
+  </nav>
+
+  @if (error(); as message) {
+    <div class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  <div class="hero">
+    <div class="hero-copy">
+      <h1><span class="title-mark">SEO Audit</span> for your website</h1>
+      <p>
+        Audit a website, preview the key SEO tweaks, and climb the ranking ladder.
+      </p>
+    </div>
+
+    <div class="scan-landscape">
+      <svg class="stage-connector" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+        <path class="stage-line-desktop" d="M486 180 C548 180 596 180 640 180" />
+        <path class="stage-line-tablet" d="M500 104 C500 154 430 178 382 214" />
+      </svg>
+
+      <div class="try-area">
+        <form class="scan-form" aria-label="Website scan" (submit)="startScan($event)">
+          <label class="scan-label sr-only" for="website-url">Website URL</label>
+          <div class="try-callout" aria-hidden="true">
+            <span>Try it yourself!</span>
+            <mat-icon class="try-arrow">keyboard_arrow_down</mat-icon>
+          </div>
+          <div class="scan-field-row">
+            <div class="search-shell">
+              <input
+                id="website-url"
+                type="text"
+                autocomplete="url"
+                placeholder="example.com"
+                [formControl]="urlControl"
+              />
+              <button mat-flat-button type="submit" [disabled]="!canSubmit()">
+                @if (submitting()) {
+                  <mat-spinner diameter="18" aria-label="Creating report"></mat-spinner>
+                } @else {
+                  <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+                }
+                Scan website
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <section class="signal-scene" aria-label="SEO scan signals">
+        <svg class="signal-lines" viewBox="0 0 600 370" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M258 185 C232 138 184 76 121 52" />
+          <path d="M258 185 C326 126 406 72 489 52" />
+          <path d="M258 185 C228 238 188 292 155 316" />
+          <path d="M258 185 C334 174 410 170 488 170" />
+          <path d="M258 185 C336 236 424 294 507 318" />
+        </svg>
+
+        <article class="signal-pill signal-pill-title">
+          <mat-icon aria-hidden="true">title</mat-icon>
+          <span>Page titles</span>
+        </article>
+        <article class="signal-pill signal-pill-meta">
+          <mat-icon aria-hidden="true">data_object</mat-icon>
+          <span>Code validation</span>
+        </article>
+        <article class="signal-pill signal-pill-headings">
+          <mat-icon aria-hidden="true">article</mat-icon>
+          <span>Content structure</span>
+        </article>
+        <article class="signal-pill signal-pill-index">
+          <mat-icon aria-hidden="true">speed</mat-icon>
+          <span>Latency check</span>
+        </article>
+
+        <div class="signal-core" aria-hidden="true">
+          <span class="mascot-stage signal-mascot">
+            <span class="cat-mascot">
+              <span class="tail"></span>
+              <span class="ear ear-left"></span>
+              <span class="ear ear-right"></span>
+              <span class="face">
+                <span class="eye eye-left"></span>
+                <span class="eye eye-right"></span>
+                <span class="nose"></span>
+                <span class="whisker whisker-left"></span>
+                <span class="whisker whisker-right"></span>
+              </span>
+              <span class="paw paw-left"></span>
+              <span class="paw paw-right"></span>
+            </span>
+          </span>
+          <span class="signal-core-name">MY-SEO</span>
+        </div>
+
+        <article class="signal-pill signal-pill-actions">
+          <mat-icon aria-hidden="true">tips_and_updates</mat-icon>
+          <span>Priority fixes</span>
+        </article>
+      </section>
+    </div>
+
+    <div class="demo-actions" aria-label="Example scan preview">
+      <div class="preview-strip">
+        <div class="preview-heading">
+          <span>Example scan preview</span>
+        </div>
+
+        <article class="preview-item">
+          <mat-icon aria-hidden="true">travel_explore</mat-icon>
+          <span>Search preview</span>
+          <strong class="preview-status preview-status-good">Ready</strong>
+          <div>
+            <small>Google result text is readable and not cut off.</small>
+          </div>
+        </article>
+        <article class="preview-item">
+          <mat-icon aria-hidden="true">speed</mat-icon>
+          <span>Performance</span>
+          <strong class="preview-status preview-status-good">Fast</strong>
+          <div>
+            <div class="speed-meter" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+            <small>Landing page responds in 420 ms.</small>
+          </div>
+        </article>
+        <article class="preview-item">
+          <mat-icon aria-hidden="true">code</mat-icon>
+          <span>Code health</span>
+          <strong class="preview-status preview-status-good">Valid</strong>
+          <div>
+            <small>Page markup passes the core HTML checks.</small>
+          </div>
+        </article>
+        <article class="preview-item preview-item-score">
+          <mat-icon aria-hidden="true">star_rate</mat-icon>
+          <span>SEO score</span>
+          <strong class="preview-status preview-status-hot">82 / 100</strong>
+          <div>
+            <div class="score-meter" aria-hidden="true">
+              <i></i>
+            </div>
+            <small>Strong base, with a few content fixes left.</small>
+          </div>
+        </article>
+
+        <a class="preview-example-link" routerLink="/reports/demo-100">See example -></a>
+      </div>
+
+      <div class="preview-links">
+        <a mat-stroked-button routerLink="/reports/demo-locked">View gated report</a>
+      </div>
+
+      <section class="tool-logos" aria-label="Free SEO tools">
+        <div class="tool-logo-row">
+          <article class="tool-logo" aria-label="Google Search Console">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M10 28 L18 20 L24 26 L34 14" />
+              <path d="M10 34 H34" />
+              <circle cx="18" cy="20" r="3" />
+              <circle cx="24" cy="26" r="3" />
+            </svg>
+            <strong>Google Search Console</strong>
+          </article>
+          <article class="tool-logo" aria-label="Bing Webmaster Tools">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M11 30 V12 H21 C27 12 31 15 31 20 C31 25 27 28 21 28 H17" />
+              <path d="M17 20 H24" />
+            </svg>
+            <strong>Bing Webmaster Tools</strong>
+          </article>
+          <article class="tool-logo" aria-label="PageSpeed Insights">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M21 32 A12 12 0 1 0 9 20" />
+              <path d="M21 21 L29 13" />
+              <path d="M14 32 H28" />
+            </svg>
+            <strong>PageSpeed Insights</strong>
+          </article>
+          <article class="tool-logo" aria-label="Schema Validator">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M13 12 H29 L34 21 L29 30 H13 L8 21 Z" />
+              <path d="M16 21 H26" />
+              <path d="M21 16 V26" />
+            </svg>
+            <strong>Schema Validator</strong>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="landing-footer">
+    <div class="footer-copy">
+      <strong>MY SEO</strong>
+    </div>
+
+    <nav class="footer-links" aria-label="Footer links">
+      <a href="#">Terms of use</a>
+      <a href="#">Privacy policy</a>
+      <a href="#">Contact</a>
+      <a href="#">Status</a>
+    </nav>
+
+    <small>&copy; 2026 MY SEO. All rights reserved.</small>
+  </footer>
+</section>

@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mira-api-nginx
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: mira
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        server_tokens off;
+
+        access_log /dev/stdout;
+        error_log /dev/stderr notice;
+        client_max_body_size 8k;
+
+        location = /nginx-health {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location / {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME /app/public/index.php;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param DOCUMENT_ROOT /app/public;
+            fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
+            fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
+            fastcgi_pass 127.0.0.1:9000;
+            fastcgi_connect_timeout 5s;
+            fastcgi_read_timeout 30s;
+        }
+    }

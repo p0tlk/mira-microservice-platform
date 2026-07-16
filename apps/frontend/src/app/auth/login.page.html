@@ -1,0 +1,32 @@
+<section class="login-page">
+  <mat-card appearance="outlined" class="login-card">
+    <mat-card-header>
+      <mat-icon mat-card-avatar aria-hidden="true">radar</mat-icon>
+      <mat-card-title>MY SEO</mat-card-title>
+      <mat-card-subtitle>Sign in securely to start and review website scans.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <p>
+        Authentication is handled by Keycloak using the OpenID Connect authorization-code flow with
+        PKCE.
+      </p>
+
+      @if (initializationError() || error(); as message) {
+        <div class="login-error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ message }}</span>
+        </div>
+      }
+
+      <button mat-flat-button type="button" (click)="signIn()" [disabled]="submitting()">
+        @if (submitting()) {
+          <mat-spinner diameter="18" aria-label="Opening Keycloak"></mat-spinner>
+        } @else {
+          <mat-icon aria-hidden="true">login</mat-icon>
+        }
+        Continue with Keycloak
+      </button>
+    </mat-card-content>
+  </mat-card>
+</section>

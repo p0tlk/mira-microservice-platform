@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mira-migrate
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-migrate
+    app.kubernetes.io/component: migration
+    app.kubernetes.io/part-of: mira
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-migrate
+        app.kubernetes.io/component: migration
+        app.kubernetes.io/part-of: mira
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-for-database
+          image: mira-api:1.3.3
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              until php bin/console doctrine:migrations:status --no-interaction >/dev/null 2>&1; do
+                echo "Waiting for PostgreSQL to accept connections..."
+                sleep 2
+              done
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: migrate
+          image: mira-api:1.3.3
+          imagePullPolicy: IfNotPresent
+          command: ["php"]
+          args:
+            - bin/console
+            - doctrine:migrations:migrate
+            - --no-interaction
+            - --allow-no-migration
+          envFrom:
+            - configMapRef:
+                name: mira-backend-config
+            - secretRef:
+                name: mira-backend-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

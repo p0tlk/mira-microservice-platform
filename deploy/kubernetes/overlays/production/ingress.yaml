@@ -1,0 +1,59 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mira
+  labels:
+    app.kubernetes.io/name: mira
+    app.kubernetes.io/component: edge
+    app.kubernetes.io/part-of: mira
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "8k"
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - mira.example.com
+      secretName: mira-tls
+  rules:
+    - host: mira.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mira-frontend
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mira-grafana
+  labels:
+    app.kubernetes.io/name: mira-grafana
+    app.kubernetes.io/component: visualization
+    app.kubernetes.io/part-of: mira
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - grafana.mira.example.com
+      secretName: mira-grafana-tls
+  rules:
+    - host: grafana.mira.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mira-grafana
+                port:
+                  name: http

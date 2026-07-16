@@ -1,0 +1,33 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                serializer: App\Messenger\Serialization\ReportJobTransportSerializer
+                retry_strategy:
+                    max_retries: '%env(int:MESSENGER_ASYNC_RETRY_MAX_RETRIES)%'
+                    delay: '%env(int:MESSENGER_ASYNC_RETRY_DELAY_MS)%'
+                    multiplier: '%env(float:MESSENGER_ASYNC_RETRY_MULTIPLIER)%'
+                    max_delay: '%env(int:MESSENGER_ASYNC_RETRY_MAX_DELAY_MS)%'
+                    jitter: '%env(float:MESSENGER_ASYNC_RETRY_JITTER)%'
+                options:
+                    connect_timeout: 1.0
+                    rpc_timeout: 1.0
+                    confirm_timeout: '%env(float:MESSENGER_AMQP_CONFIRM_TIMEOUT)%'
+                    exchange:
+                        name: app_jobs_exchange
+                        type: direct
+                    queues:
+                        app_jobs:
+                            binding_keys:
+                                - app_jobs
+
+            failed:
+                dsn: 'doctrine://default'
+                options:
+                    queue_name: failed
+
+        routing:
+            App\Model\ReportJob: async

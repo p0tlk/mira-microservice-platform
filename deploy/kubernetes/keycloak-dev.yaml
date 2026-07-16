@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mira-keycloak
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-keycloak
+    app.kubernetes.io/component: identity-provider
+    app.kubernetes.io/part-of: mira
+    app.kubernetes.io/environment: development
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mira-keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mira-keycloak
+        app.kubernetes.io/component: identity-provider
+        app.kubernetes.io/part-of: mira
+        app.kubernetes.io/environment: development
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.7.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /opt/keycloak/bin/kc.sh
+          args:
+            - start-dev
+            - --import-realm
+            - --http-port=8080
+          env:
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mira-backend-secrets
+                  key: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mira-backend-secrets
+                  key: KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD
+            - name: KC_HOSTNAME
+              value: http://localhost:8081
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /realms/mira/.well-known/openid-configuration
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /realms/mira/.well-known/openid-configuration
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /realms/mira
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: realm-import
+              mountPath: /opt/keycloak/data/import/mira-realm.json
+              subPath: mira-realm.json
+              readOnly: true
+      volumes:
+        - name: realm-import
+          configMap:
+            name: mira-keycloak-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mira-keycloak
+  namespace: mira
+  labels:
+    app.kubernetes.io/name: mira-keycloak
+    app.kubernetes.io/component: identity-provider
+    app.kubernetes.io/part-of: mira
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mira-keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+      appProtocol: http

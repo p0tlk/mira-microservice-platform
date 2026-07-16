@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mira
+
+resources:
+  - ../../base
+  - serviceaccounts.yaml
+  - frontend-nginx-config.yaml
+  - relay-supervisor-config.yaml
+  - ingress.yaml
+  - availability.yaml
+  - network-policies.yaml
+  - alertmanager.yaml
+
+configMapGenerator:
+  - name: mira-frontend-runtime
+    files:
+      - runtime-config.json=frontend/runtime-config.json
+
+generatorOptions:
+  labels:
+    app.kubernetes.io/part-of: mira
+    app.kubernetes.io/environment: production
+
+patches:
+  - path: patches/namespace.patch.yaml
+  - path: patches/backend-configmap.patch.yaml
+  - path: patches/api.patch.yaml
+  - path: patches/worker.patch.yaml
+  - path: patches/relay.patch.yaml
+  - path: patches/migration.patch.yaml
+  - path: patches/frontend.patch.yaml
+  - path: patches/keda.patch.yaml
+  - path: patches/prometheus.patch.yaml
+  - path: patches/grafana.patch.yaml
+  - path: prometheus-production-config.yaml
+
+# Replace these example registry names and, preferably, use immutable digests
+# in the environment-specific overlay layered above this one.
+images:
+  - name: mira-api
+    newName: registry.example.com/mira/api
+    newTag: 1.3.3
+  - name: mira-worker
+    newName: registry.example.com/mira/worker
+    newTag: 1.3.3
+  - name: mira-frontend
+    newName: registry.example.com/mira/frontend
+    newTag: 1.3.3

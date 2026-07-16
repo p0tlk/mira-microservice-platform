@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own Service.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+imports:
+    - { resource: keycloak_roles.yaml }
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    env(MESSENGER_ASYNC_RETRY_MAX_RETRIES): '3'
+    env(MESSENGER_ASYNC_RETRY_DELAY_MS): '1000'
+    env(MESSENGER_ASYNC_RETRY_MULTIPLIER): '2'
+    env(MESSENGER_ASYNC_RETRY_MAX_DELAY_MS): '30000'
+    env(MESSENGER_ASYNC_RETRY_JITTER): '0.1'
+    env(MESSENGER_AMQP_CONFIRM_TIMEOUT): '5.0'
+    env(REPORT_CREATE_MAX_BODY_BYTES): '4096'
+    env(OUTBOX_RELAY_MAX_ATTEMPTS): '5'
+    env(OUTBOX_RELAY_LEASE_INTERVAL): 'PT5M'
+    env(OUTBOX_RELAY_RETRY_DELAY_INTERVAL): 'PT30S'
+    app.report_create.max_body_bytes: '%env(int:REPORT_CREATE_MAX_BODY_BYTES)%'
+    app.outbox_relay.max_attempts: '%env(int:OUTBOX_RELAY_MAX_ATTEMPTS)%'
+    app.outbox_relay.lease_interval: '%env(OUTBOX_RELAY_LEASE_INTERVAL)%'
+    app.outbox_relay.retry_delay_interval: '%env(OUTBOX_RELAY_RETRY_DELAY_INTERVAL)%'
+
+services:
+    # default configuration for Service in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your Service.
+        autoconfigure: true # Automatically registers your Service as commands, event subscribers, etc.
+
+    _instanceof:
+        App\Health\ServiceHealthInterface:
+            tags:
+                - 'app.service_health'
+
+    # makes classes in src/ available to be used as Service
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DTO/Request/'
+            - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Exception/'
+            - '../src/OASchemas/'
+            - '../src/Kernel.php'
+
+    Prometheus\CollectorRegistry: '@prometheus_metrics_bundle.collector_registry'
+
+    app.redis_connection:
+        class: Redis
+        factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
+        arguments:
+            - '%env(resolve:REDIS_DSN)%'
+            - { timeout: 1.0, read_timeout: 1.0, lazy: true }
+
+    App\Service\JobDispatchLogService:
+        arguments:
+            $logger: '@monolog.logger.job_dispatch'
+
+    App\Command\RequeueDeadOutboxMessageCommand:
+        arguments:
+            $logger: '@monolog.logger.job_dispatch'
+
+    App\Command\RetryFailedReportCommand:
+        arguments:
+            $logger: '@monolog.logger.job_dispatch'
+
+    App\RateLimit\SymfonyReportCreateRateLimiter:
+        arguments:
+            $reportCreateLimiter: '@limiter.report_create'
+
+    App\Action\ReadinessCheckAction:
+        arguments:
+            $healthChecks: !tagged_iterator 'app.service_health'
+
+    App\Health\RabbitMqHealthCheck:
+        arguments:
+            $transport: '@messenger.transport.async'
+
+    App\Health\RedisHealthCheck:
+        arguments:
+            $redis: '@app.redis_connection'
+
+    App\EventListener\ReportCreateRequestGuardListener:
+        arguments:
+            $maxBodyBytes: '%app.report_create.max_body_bytes%'
+
+    App\Repository\OutboxMessageRepository:
+        arguments:
+            $maxRelayAttempts: '%app.outbox_relay.max_attempts%'
+            $relayLeaseInterval: '%app.outbox_relay.lease_interval%'
+            $retryDelayInterval: '%app.outbox_relay.retry_delay_interval%'
+
+    App\Security\KeycloakJwksProvider:
+        arguments:
+            $cache: '@cache.app'
+            $jwksUri: '%env(resolve:KEYCLOAK_JWKS_URI)%'
+
+    App\Security\KeycloakRoleMapper:
+        arguments:
+            $clientId: '%env(KEYCLOAK_CLIENT_ID)%'
+            $externalRoleMapping: '%app.keycloak.external_role_mapping%'
+
+    App\Security\KeycloakJwtDecoder:
+        arguments:
+            $issuer: '%env(KEYCLOAK_ISSUER)%'
+            $audience: '%env(KEYCLOAK_AUDIENCE)%'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
