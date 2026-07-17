@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Dispatch observability service.
+ *
+ * Record outbox dispatch outcomes in metrics and structured logs.
+ *
+ * @category Service
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Service;

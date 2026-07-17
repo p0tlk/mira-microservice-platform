@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * HTTP security headers listener.
+ *
+ * Apply defensive browser headers to every main API response.
+ *
+ * @category EventListener
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\EventListener;

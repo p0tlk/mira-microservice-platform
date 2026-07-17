@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report job transport serializer.
+ *
+ * Encodes and validates the versioned report job wire contract.
+ *
+ * @category Serializer
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Messenger\Serialization;
@@ -7,9 +20,10 @@ namespace App\Messenger\Serialization;
 use App\Messenger\Exception\ReportJobMessageDecodingFailedException;
 use App\Messenger\Stamp\TraceContextStamp;
 use App\Model\ReportJob;
+use App\Serializer\JsonSerializer;
 use DateTimeImmutable;
 use DateTimeZone;
-use JsonException;
+use LogicException;
 use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\InvalidArgumentException;
@@ -101,7 +115,7 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
             ));
         }
 
-        $body = json_encode([
+        $body = JsonSerializer::encode([
             'type'        => self::MESSAGE_TYPE,
             'version'     => self::MESSAGE_VERSION,
             'message_id'  => $message->getMessageId()->toRfc4122(),
@@ -109,7 +123,7 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
             'payload'     => [
                 'report_id' => $message->getId()->toRfc4122(),
             ],
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        ]);
 
         return [
             'body'    => $body,
@@ -171,12 +185,12 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
         }
 
         try {
-            $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $jsonException) {
-            throw new UnexpectedValueException('Message body is not valid JSON.', 0, $jsonException);
+            $data = JsonSerializer::decode($body);
+        } catch (LogicException $logicException) {
+            throw new UnexpectedValueException('Message body is not valid JSON.', 0, $logicException);
         }
 
-        if (!is_array($data) || array_is_list($data)) {
+        if (array_is_list($data)) {
             throw new UnexpectedValueException('Message body must be a JSON object.');
         }
 
@@ -262,6 +276,8 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
 
     /**
      * @return array<string, string>
+     *
+     * @throws LogicException
      */
     private function encodeHeaders(Envelope $envelope): array
     {
@@ -297,7 +313,7 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
      */
     private function encodeHeaderList(array $values): string
     {
-        return json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        return JsonSerializer::encode($values);
     }
 
     /**
@@ -367,12 +383,12 @@ final readonly class ReportJobTransportSerializer implements SerializerInterface
         }
 
         try {
-            $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $jsonException) {
-            throw new UnexpectedValueException(sprintf('%s is not valid JSON.', $name), 0, $jsonException);
+            $decoded = JsonSerializer::decode($value);
+        } catch (LogicException $logicException) {
+            throw new UnexpectedValueException(sprintf('%s is not valid JSON.', $name), 0, $logicException);
         }
 
-        if (!is_array($decoded) || !array_is_list($decoded)) {
+        if (!array_is_list($decoded)) {
             throw new UnexpectedValueException(sprintf('%s must contain a JSON list.', $name));
         }
 

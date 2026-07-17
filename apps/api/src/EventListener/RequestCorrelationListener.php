@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * HTTP request correlation listener.
+ *
+ * Propagate request identifiers and active trace context through logs and responses.
+ *
+ * @category EventListener
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\EventListener;
@@ -11,9 +24,6 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-/**
- * Gives every main HTTP request a bounded correlation identifier.
- */
 final readonly class RequestCorrelationListener
 {
     public const string HEADER = 'X-Request-Id';

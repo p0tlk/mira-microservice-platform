@@ -112,6 +112,19 @@ class EndpointsCest
         $I->deleteHeader('Idempotency-Key');
     }
 
+    public function createReportRejectsUrlLongerThanLimit(ApiTester $I): void
+    {
+        $I->haveHttpHeader('Idempotency-Key', $this->newIdempotencyKey());
+        $this->sendJsonPost($I, '/report', ['url' => 'https://' . str_repeat('a', 20) . '.test']);
+        $I->seeResponseCodeIs(422);
+        $I->seeResponseIsJson();
+        $I->seeResponseContainsJson([
+            'type'   => '/problems/validation-failed',
+            'status' => 422,
+        ]);
+        $I->deleteHeader('Idempotency-Key');
+    }
+
     public function createReport(ApiTester $I): void
     {
         $idempotencyKey = $this->newIdempotencyKey();
@@ -220,7 +233,9 @@ class EndpointsCest
 
     private function uniqueWebsiteUrl(): string
     {
-        return sprintf('https://example-%s.test', Uuid::v4()->toRfc4122());
+        $token = substr(str_replace('-', '', Uuid::v4()->toRfc4122()), 0, 16);
+
+        return sprintf('https://%s.test', $token);
     }
 
     /**

@@ -19,6 +19,7 @@ namespace App\Action;
 
 use App\Enum\JobStatus;
 use App\Exception\ReportProcessingClaimLostException;
+use App\Exception\RepositoryException;
 use App\Model\ReportProcessingClaim;
 use App\Repository\ReportRepository;
 use DateTimeImmutable;
@@ -43,6 +44,10 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
 
     /**
      * Updates report progress only while this attempt owns the claim.
+     *
+     * @throws InvalidArgumentException when the status is unsupported or the report is not persisted
+     * @throws ReportProcessingClaimLostException when this worker no longer owns the claim
+     * @throws RepositoryException when the refreshed report state cannot be loaded
      */
     public function updateProgress(ReportProcessingClaim $claim, JobStatus $status, int $progress): void
     {
@@ -55,10 +60,14 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
 
     /**
      * Renews the processing lease without changing progress.
+     *
+     * @throws InvalidArgumentException when the report is not persisted
+     * @throws ReportProcessingClaimLostException when this worker no longer owns the claim
+     * @throws RepositoryException when the refreshed report state cannot be loaded
      */
     public function heartbeat(ReportProcessingClaim $claim): void
     {
-        $reportId = $this->reportId($claim);
+        $reportId = $this->requireReportId($claim);
 
         $this->guardOwnership(
             $this->reports->heartbeatProcessingClaim($reportId, $claim->token()),
@@ -70,11 +79,15 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
 
     /**
      * Stores final failure state and metadata with a fenced write.
+     *
+     * @throws InvalidArgumentException when the report is not persisted
+     * @throws ReportProcessingClaimLostException when this worker no longer owns the claim
+     * @throws RepositoryException when the refreshed report state cannot be loaded
      */
     public function recordFailure(ReportProcessingClaim $claim, Throwable $throwable): void
     {
         $report = $claim->report;
-        $reportId = $this->reportId($claim);
+        $reportId = $this->requireReportId($claim);
 
         $data = $report->getData() ?? [];
         $data['last_failure'] = [
@@ -100,9 +113,14 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
         $this->reports->refresh($report);
     }
 
+    /**
+     * @throws InvalidArgumentException when the report is not persisted
+     * @throws ReportProcessingClaimLostException when this worker no longer owns the claim
+     * @throws RepositoryException when the refreshed report state cannot be loaded
+     */
     private function renewClaim(ReportProcessingClaim $claim, int $progress): void
     {
-        $reportId = $this->reportId($claim);
+        $reportId = $this->requireReportId($claim);
         $this->guardOwnership(
             $this->reports->renewProcessingClaim(
                 $reportId,
@@ -118,9 +136,14 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
         $this->reports->refresh($claim->report);
     }
 
+    /**
+     * @throws InvalidArgumentException when the report is not persisted
+     * @throws ReportProcessingClaimLostException when this worker no longer owns the claim
+     * @throws RepositoryException when the refreshed report state cannot be loaded
+     */
     private function finishClaim(ReportProcessingClaim $claim, int $progress): void
     {
-        $reportId = $this->reportId($claim);
+        $reportId = $this->requireReportId($claim);
 
         $this->guardOwnership(
             $this->reports->finishProcessing($reportId, $claim->token(), $progress),
@@ -135,7 +158,7 @@ final readonly class ProgressUpdateAction implements ProgressUpdateActionInterfa
         $this->reports->refresh($claim->report);
     }
 
-    private function reportId(ReportProcessingClaim $claim): Uuid
+    private function requireReportId(ReportProcessingClaim $claim): Uuid
     {
         $reportId = $claim->report->getId();
 

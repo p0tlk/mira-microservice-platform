@@ -38,19 +38,19 @@ KEDA is cluster-scoped and should be installed only once per cluster.
 Run from the repository root:
 
 ```powershell
-docker build -t mira-api:1.3.3 .\apps\api
-docker build -t mira-worker:1.3.3 .\apps\worker
-docker build -t mira-frontend:1.3.3 .\apps\frontend
+docker build -t mira-api:1.0.0 .\apps\api
+docker build -t mira-worker:1.0.0 .\apps\worker
+docker build -t mira-frontend:1.0.0 .\apps\frontend
 ```
 
 Docker Desktop Kubernetes can use these images directly. For kind or minikube:
 
 ```powershell
-kind load docker-image mira-api:1.3.3 mira-worker:1.3.3 mira-frontend:1.3.3 --name <cluster-name>
+kind load docker-image mira-api:1.0.0 mira-worker:1.0.0 mira-frontend:1.0.0 --name <cluster-name>
 # or
-minikube image load mira-api:1.3.3
-minikube image load mira-worker:1.3.3
-minikube image load mira-frontend:1.3.3
+minikube image load mira-api:1.0.0
+minikube image load mira-worker:1.0.0
+minikube image load mira-frontend:1.0.0
 ```
 
 Every workload uses `imagePullPolicy: IfNotPresent` so the local tags are used.

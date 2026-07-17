@@ -11,7 +11,7 @@ import { finalize, startWith } from 'rxjs';
 import { problemMessage } from '../api/api-error';
 import { MicroApiClient } from '../api/micro-api.client';
 import { AuthStore } from '../auth/auth.store';
-import { normalizeWebsiteUrl, websiteUrlValidator } from './url.validator';
+import { normalizeWebsiteUrl, WEBSITE_URL_MAX_LENGTH, websiteUrlValidator } from './url.validator';
 
 @Component({
   selector: 'app-scan-page',
@@ -35,13 +35,16 @@ export class ScanPage {
   protected readonly session = this.authStore.session;
   protected readonly isAdmin = this.authStore.isAdmin;
   protected readonly signingOut = signal(false);
+  protected readonly urlMaxLength = WEBSITE_URL_MAX_LENGTH;
   protected readonly urlControl = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(2048), websiteUrlValidator],
+    validators: [Validators.required, websiteUrlValidator],
   });
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
-  private readonly urlStatus = toSignal(this.urlControl.statusChanges.pipe(startWith(this.urlControl.status)));
+  private readonly urlStatus = toSignal(
+    this.urlControl.statusChanges.pipe(startWith(this.urlControl.status)),
+  );
   protected readonly canSubmit = computed(() => this.urlStatus() === 'VALID' && !this.submitting());
 
   protected signOut(): void {

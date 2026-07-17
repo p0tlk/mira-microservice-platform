@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Trace context carrier.
+ *
+ * Capture, persist, and restore W3C trace propagation fields.
+ *
+ * @category Tracing
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Tracing;

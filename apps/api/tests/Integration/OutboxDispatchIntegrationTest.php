@@ -69,7 +69,7 @@ final class OutboxDispatchIntegrationTest extends KernelTestCase
         $this->drainTransport($transport);
         $this->clearTestData($connection);
 
-        $url = sprintf('https://integration-%s.test', Uuid::v4()->toRfc4122());
+        $url = $this->uniqueUrl('i');
         $idempotencyKey = Uuid::v4()->toRfc4122();
         $payloadHash = hash('sha256', $url);
         $scope = TraceContextPropagator::getInstance()->extract([
@@ -145,8 +145,8 @@ final class OutboxDispatchIntegrationTest extends KernelTestCase
         $this->clearTestData($connection);
 
         $idempotencyKey = Uuid::v4()->toRfc4122();
-        $acceptedUrl = sprintf('https://accepted-%s.test', Uuid::v4()->toRfc4122());
-        $rejectedUrl = sprintf('https://rejected-%s.test', Uuid::v4()->toRfc4122());
+        $acceptedUrl = $this->uniqueUrl('a');
+        $rejectedUrl = $this->uniqueUrl('b');
 
         $reportCreationRepository->findOrCreate($acceptedUrl, $idempotencyKey, hash('sha256', $acceptedUrl));
 
@@ -192,7 +192,7 @@ final class OutboxDispatchIntegrationTest extends KernelTestCase
         $this->drainTransport($transport);
         $this->clearTestData($connection);
 
-        $url = sprintf('https://retry-%s.test', Uuid::v4()->toRfc4122());
+        $url = $this->uniqueUrl('r');
         $report = $reportCreationRepository->findOrCreate(
             $url,
             Uuid::v4()->toRfc4122(),
@@ -343,6 +343,13 @@ final class OutboxDispatchIntegrationTest extends KernelTestCase
                 $received = true;
             }
         } while ($received);
+    }
+
+    private function uniqueUrl(string $prefix): string
+    {
+        $token = substr(str_replace('-', '', Uuid::v4()->toRfc4122()), 0, 12);
+
+        return sprintf('https://%s-%s.test', $prefix, $token);
     }
 
     private function clearTestData(Connection $connection): void

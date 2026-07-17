@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Failure transport serializer.
+ *
+ * Sanitizes decoding failures and preserves Messenger stamps for durable storage.
+ *
+ * @category Serializer
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Messenger\Serialization;

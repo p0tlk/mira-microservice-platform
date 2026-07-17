@@ -25,7 +25,7 @@ final class ReportCreateRequest
     #[Assert\NotBlank]
     #[Assert\Type('string')]
     #[Assert\Url]
-    #[Assert\Length(max: 2048)]
-    #[OA\Property(type: 'string', format: 'uri', maxLength: 2048)]
+    #[Assert\Length(max: 32)]
+    #[OA\Property(type: 'string', format: 'uri', maxLength: 32)]
     public string $url;
 }

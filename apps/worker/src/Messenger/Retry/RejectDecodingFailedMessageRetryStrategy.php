@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report job retry strategy.
+ *
+ * Rejects undecodable messages and delegates other failures to the configured retry policy.
+ *
+ * @category Retry
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Messenger\Retry;

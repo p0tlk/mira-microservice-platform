@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Outbox report job transformer.
+ *
+ * Convert a persisted report dispatch message into its transport job.
+ *
+ * @category DTO
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\DTO\Job;

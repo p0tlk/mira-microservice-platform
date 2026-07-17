@@ -24,6 +24,7 @@ use App\Exception\ReportProcessingClaimLostException;
 use App\Factory\Log\ReportJobFailureLogContextFactory;
 use App\Metrics\ReportJob\ReportJobMetricsInterface;
 use App\Model\ReportJob;
+use App\Model\ReportProcessingClaim;
 use App\Provider\JobLogProviderInterface;
 use App\Service\Log\ReportLogJobServiceInterface;
 use App\Service\Report\ReportServiceInterface;
@@ -70,80 +71,139 @@ final readonly class ReportJobFailureHandler implements JobFailureHandlerInterfa
     {
         $this->logService->failed($event, $this->logProvider);
 
-        $message = $event->getEnvelope()->getMessage();
+        $job = $event->getEnvelope()->getMessage();
 
-        if (!$message instanceof ReportJob) {
+        if (!$job instanceof ReportJob) {
             return;
         }
 
-        $throwable = FailureCategory::rootCause($event->getThrowable());
-        $reason = FailureCategory::fromThrowable($throwable)->value;
-        $processingClaim = $this->claimTracker->consume($message);
+        $failure = FailureCategory::rootCause($event->getThrowable());
+        $category = FailureCategory::fromThrowable($failure);
+        $claim = $this->claimTracker->consume($job);
 
         if ($event->willRetry()) {
-            $this->metrics->duration('retry', $message->getDuration());
-            $this->metrics->retried($reason);
-
-            if (null === $processingClaim) {
-                return;
-            }
-
-            try {
-                $this->reportService->releaseProcessingClaim($processingClaim);
-            } catch (Throwable $releaseFailure) {
-                $this->logger->error(
-                    JobReportFailMessages::CANT_RELEASE_JOB->value,
-                    $this->logContextFactory->cantReleaseJob(
-                        $event,
-                        $releaseFailure,
-                        $message->getId()->toRfc4122(),
-                    ),
-                );
-            }
+            $this->handleRetry($event, $job, $category, $claim);
 
             return;
         }
 
-        if (
-            null !== $processingClaim
-            && !$throwable instanceof ReportProcessingClaimLostException
-        ) {
-            try {
-                $this->failureRecorder->recordFailure($processingClaim, $throwable);
-            } catch (ReportProcessingClaimLostException $claimLost) {
-                $this->logger->notice(JobReportFailMessages::STALE_CLAIM_IGNORED->value, [
-                    'exception'   => $claimLost,
-                    'report_id'   => $message->getId()->toRfc4122(),
-                    'claim_token' => $processingClaim->token()->toRfc4122(),
-                ]);
-            } catch (Throwable $recordingFailure) {
-                $this->logger->error(
-                    JobReportFailMessages::CANT_RECORD_FAILURE->value,
-                    $this->logContextFactory->cantRecordFailure(
-                        $event,
-                        $recordingFailure,
-                        $reason,
-                        $message->getId()->toRfc4122(),
-                    ),
-                );
-            }
-        } elseif (null === $processingClaim) {
-            try {
-                $this->reportService->get($message->getId());
-            } catch (UnrecoverableMessageHandlingException $exception) {
-                $this->logger->notice(
-                    JobReportFailMessages::CANT_MARK_MISSING_ENTITY->value,
-                    $this->logContextFactory->missingEntityRecord(
-                        $event,
-                        $exception,
-                        $reason,
-                        $message->getId()->toRfc4122(),
-                    ),
-                );
-            }
+        $this->handleTerminalFailure($event, $job, $failure, $category, $claim);
+    }
+
+    private function handleRetry(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        FailureCategory $category,
+        ?ReportProcessingClaim $claim,
+    ): void {
+        $this->metrics->duration('retry', $job->getDuration());
+        $this->metrics->retried($category->value);
+
+        if (null === $claim) {
+            return;
         }
 
-        $this->metrics->duration('failure', $message->getDuration());
-        $this->metrics->failed($reason);
+        $this->releaseClaimForRetry($event, $job, $claim);
+    }
+
+    private function handleTerminalFailure(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        Throwable $failure,
+        FailureCategory $category,
+        ?ReportProcessingClaim $claim,
+    ): void {
+        $this->recordTerminalReportState($event, $job, $failure, $category, $claim);
+
+        $this->metrics->duration('failure', $job->getDuration());
+        $this->metrics->failed($category->value);
+    }
+
+    private function recordTerminalReportState(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        Throwable $failure,
+        FailureCategory $category,
+        ?ReportProcessingClaim $claim,
+    ): void {
+        if (null === $claim) {
+            $this->logMissingReportIfAbsent($event, $job, $category);
+
+            return;
+        }
+
+        if ($failure instanceof ReportProcessingClaimLostException) {
+            return;
+        }
+
+        $this->recordReportFailure($event, $job, $claim, $failure, $category);
+    }
+
+    private function releaseClaimForRetry(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        ReportProcessingClaim $claim,
+    ): void {
+        try {
+            $this->reportService->releaseProcessingClaim($claim);
+        } catch (Throwable $throwable) {
+            $this->logger->error(
+                JobReportFailMessages::CANT_RELEASE_JOB->value,
+                $this->logContextFactory->cantReleaseJob(
+                    $event,
+                    $throwable,
+                    $job->getId()->toRfc4122(),
+                ),
+            );
+        }
+    }
+
+    private function recordReportFailure(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        ReportProcessingClaim $claim,
+        Throwable $failure,
+        FailureCategory $category,
+    ): void {
+        try {
+            $this->failureRecorder->recordFailure($claim, $failure);
+        } catch (ReportProcessingClaimLostException $claimLost) {
+            $this->logger->notice(JobReportFailMessages::STALE_CLAIM_IGNORED->value, [
+                'exception'   => $claimLost,
+                'report_id'   => $job->getId()->toRfc4122(),
+                'claim_token' => $claim->token()->toRfc4122(),
+            ]);
+        } catch (Throwable $recordingFailure) {
+            $this->logger->error(
+                JobReportFailMessages::CANT_RECORD_FAILURE->value,
+                $this->logContextFactory->cantRecordFailure(
+                    $event,
+                    $recordingFailure,
+                    $category->value,
+                    $job->getId()->toRfc4122(),
+                ),
+            );
+        }
+    }
+
+    /** Logs when no report exists to receive terminal failure state. */
+    private function logMissingReportIfAbsent(
+        WorkerMessageFailedEvent $event,
+        ReportJob $job,
+        FailureCategory $category,
+    ): void {
+        try {
+            $this->reportService->get($job->getId());
+        } catch (UnrecoverableMessageHandlingException $unrecoverableMessageHandlingException) {
+            $this->logger->notice(
+                JobReportFailMessages::CANT_MARK_MISSING_ENTITY->value,
+                $this->logContextFactory->missingEntityRecord(
+                    $event,
+                    $unrecoverableMessageHandlingException,
+                    $category->value,
+                    $job->getId()->toRfc4122(),
+                ),
+            );
+        }
     }
 }

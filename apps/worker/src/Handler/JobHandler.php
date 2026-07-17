@@ -61,12 +61,10 @@ final readonly class JobHandler
         try {
             $claim = $this->reportService->claimForProcessing($job->getId());
 
-            $skipReason = $this->policy->skipReason($claim->report);
-
-            if (null !== $skipReason) {
+            if ($this->policy->shouldSkip($claim->report)) {
                 $this->outcomeRecorder->skipped(
                     $this->finishTiming($job),
-                    $skipReason,
+                    $this->policy->reasonForSkipping($claim->report),
                 );
 
                 return;

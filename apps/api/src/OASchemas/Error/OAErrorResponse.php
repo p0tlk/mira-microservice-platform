@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Problem details OpenAPI schema.
+ *
+ * Describe RFC 9457 error responses in the generated API contract.
+ *
+ * @category DTO
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\OASchemas\Error;

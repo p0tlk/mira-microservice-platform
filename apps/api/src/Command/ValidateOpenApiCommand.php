@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * OpenAPI validation command.
+ *
+ * Fetch and validate the generated OpenAPI document.
+ *
+ * @category Command
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Command;

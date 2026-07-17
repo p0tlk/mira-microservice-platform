@@ -74,24 +74,21 @@ final class EcsJsonFormatter extends JsonFormatter
      */
     private function ecsDocument(LogRecord $record): array
     {
-        $normalized = parent::normalizeRecord($record);
-        $context = is_array($normalized['context'] ?? null) ? $normalized['context'] : [];
-        $extra = is_array($normalized['extra'] ?? null) ? $normalized['extra'] : [];
         $document = [];
 
-        foreach ([$extra, $context] as $fields) {
+        foreach ([$record->extra, $record->context] as $fields) {
             foreach ($fields as $key => $value) {
                 if (is_string($key)) {
-                    $document[$key] = $value;
+                    $document[$key] = $this->normalizeValue($value);
                 }
             }
         }
 
-        $document['@timestamp'] = $normalized['datetime'];
-        $document['log.level'] = $normalized['level_name'];
-        $document['message'] = $normalized['message'];
+        $document['@timestamp'] = $this->formatDate($record->datetime);
+        $document['log.level'] = $record->level->getName();
+        $document['message'] = $record->message;
         $document['ecs.version'] = self::ECS_VERSION;
-        $document['log.logger'] = $normalized['channel'];
+        $document['log.logger'] = $record->channel;
 
         return $document;
     }

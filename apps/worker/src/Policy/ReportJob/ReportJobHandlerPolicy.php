@@ -20,16 +20,25 @@ namespace App\Policy\ReportJob;
 use App\Entity\Report;
 use App\Enum\JobSkipReason;
 use App\Enum\JobStatus;
+use LogicException;
 
 /**
  * Default policy for skipping already completed reports.
  */
 final class ReportJobHandlerPolicy
 {
-    /**
-     * Skips reports that are already finished.
-     */
-    public function skipReason(Report $report): ?JobSkipReason
+    public function shouldSkip(Report $report): bool
+    {
+        return null !== $this->resolveSkipReason($report);
+    }
+
+    public function reasonForSkipping(Report $report): JobSkipReason
+    {
+        return $this->resolveSkipReason($report)
+            ?? throw new LogicException('A processable report does not have a skip reason.');
+    }
+
+    private function resolveSkipReason(Report $report): ?JobSkipReason
     {
         return match ($report->getJobStatus()) {
             JobStatus::FINISHED => JobSkipReason::ALREADY_FINISHED,

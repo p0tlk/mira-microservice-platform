@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Symfony report creation rate limiter.
+ *
+ * Enforce per-client report creation limits and record rejections.
+ *
+ * @category RateLimit
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\RateLimit;

@@ -48,6 +48,16 @@ final class KeycloakRoleMapperTest extends TestCase
         $this->assertSame(['ROLE_ADMIN'], $roles);
     }
 
+    public function testIgnoresMalformedAccessStructures(): void
+    {
+        $roles = new KeycloakRoleMapper('mira-api', self::EXTERNAL_ROLE_MAPPING)->roles([
+            'realm_access'    => ['roles' => 'invalid'],
+            'resource_access' => 'invalid',
+        ]);
+
+        $this->assertSame([], $roles);
+    }
+
     public function testUsesConfiguredExternalRoleNames(): void
     {
         $roles = new KeycloakRoleMapper('mira-api', [

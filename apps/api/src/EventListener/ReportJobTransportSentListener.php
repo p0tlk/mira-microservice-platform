@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report transport metrics listener.
+ *
+ * Record successful transport handoff of report jobs.
+ *
+ * @category EventListener
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\EventListener;

@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 30
       initContainers:
         - name: wait-for-migrations
-          image: mira-api:1.3.3
+          image: mira-api:1.0.0
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-ec"]
           args:
@@ -47,7 +47,7 @@ spec:
               memory: 256Mi
       containers:
         - name: relay
-          image: mira-api:1.3.3
+          image: mira-api:1.0.0
           imagePullPolicy: IfNotPresent
           command: ["/usr/bin/supervisord"]
           args: ["-n", "-c", "/etc/supervisor/supervisord.conf"]

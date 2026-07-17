@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report dispatch outbox payload.
+ *
+ * Carry the typed identifiers persisted in a report dispatch message.
+ *
+ * @category Model
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Model;

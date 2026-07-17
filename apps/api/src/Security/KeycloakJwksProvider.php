@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Keycloak signing-key provider.
+ *
+ * Fetch, validate, cache, and refresh Keycloak JWKS signing keys.
+ *
+ * @category Security
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Security;

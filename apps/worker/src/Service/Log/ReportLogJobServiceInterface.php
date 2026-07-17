@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report job logging service contract.
+ *
+ * Declares structured lifecycle logging operations for report jobs.
+ *
+ * @category Service
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Service\Log;

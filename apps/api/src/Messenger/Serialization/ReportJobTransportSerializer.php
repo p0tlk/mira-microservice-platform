@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report job transport serializer.
+ *
+ * Encode and decode the versioned producer-worker report job contract.
+ *
+ * @category Serializer
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Messenger\Serialization;

@@ -20,6 +20,7 @@ namespace App\Service\Report;
 use App\Entity\Report;
 use App\Enum\JobStatus;
 use App\Exception\ReportClaimReleaseFailedException;
+use App\Exception\RepositoryException;
 use App\Model\ReportProcessingClaim;
 use App\Repository\ReportRepository;
 use InvalidArgumentException;
@@ -72,6 +73,7 @@ final readonly class ReportService implements ReportServiceInterface
      * Claims a report or returns it when processing has already finished.
      *
      * @throws RecoverableMessageHandlingException when another worker owns the processing lease
+     * @throws RepositoryException when the refreshed report state cannot be loaded
      * @throws UnrecoverableMessageHandlingException when the report is missing
      */
     public function claimForProcessing(Uuid $id): ReportProcessingClaim
@@ -102,6 +104,7 @@ final readonly class ReportService implements ReportServiceInterface
      * Attempts to release the processing lease for a retryable report job.
      *
      * @throws ReportClaimReleaseFailedException when the processing lease was not released
+     * @throws RepositoryException when the refreshed report state cannot be loaded
      */
     public function releaseProcessingClaim(ReportProcessingClaim $claim): void
     {

@@ -261,7 +261,8 @@ final class OutboxRelayReliabilityIntegrationTest extends KernelTestCase
      */
     private function createReportAndOutbox(): array
     {
-        $url = sprintf('https://relay-reliability-%s.test', Uuid::v4()->toRfc4122());
+        $token = substr(str_replace('-', '', Uuid::v4()->toRfc4122()), 0, 12);
+        $url = sprintf('https://r-%s.test', $token);
         $report = $this->reportCreationRepository
             ->findOrCreate($url, Uuid::v4()->toRfc4122(), hash('sha256', $url))
             ->report;

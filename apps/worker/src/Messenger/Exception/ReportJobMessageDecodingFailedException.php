@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Report job decoding failure.
+ *
+ * Preserves a replayable raw envelope without serializing the decoder cause.
+ *
+ * @category Exception
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Messenger\Exception;
@@ -10,7 +23,6 @@ use ReflectionProperty;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\MessageDecodingFailedException;
 use Throwable;
-use UnexpectedValueException;
 
 final class ReportJobMessageDecodingFailedException extends MessageDecodingFailedException
 {
@@ -35,18 +47,10 @@ final class ReportJobMessageDecodingFailedException extends MessageDecodingFaile
         ];
     }
 
-    /** @param array<mixed> $data */
+    /** @param array{message: string, code: int, encodedEnvelope: array<mixed>} $data */
     public function __unserialize(array $data): void
     {
-        if (
-            !is_string($data['message'] ?? null)
-            || !is_int($data['code'] ?? null)
-            || !is_array($data['encodedEnvelope'] ?? null)
-        ) {
-            throw new UnexpectedValueException('Invalid serialized report job decoding failure.');
-        }
-
-        parent::__construct(
+        $this->__construct(
             $data['message'],
             $data['code'],
             null,

@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Mutable log context.
+ *
+ * Carry structured correlation and dispatch fields across a request or command.
+ *
+ * @category Model
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Model;

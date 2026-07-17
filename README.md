@@ -54,7 +54,7 @@ contracts/                Canonical report.requested event contract
 deploy/kubernetes/        Local Kustomization and production overlay
 observability/            Prometheus, Grafana, Tempo, OTel, and Elastic assets
 load-tests/               Authenticated k6 profiles
-docs/                     Architecture and job-lifecycle documentation
+docs/                     Architecture, lifecycle, and capacity documentation
 ```
 
 ## Run Locally
@@ -65,9 +65,9 @@ Docker Desktop, kind, or minikube.
 Build the three application images from the repository root:
 
 ```powershell
-docker build -t mira-api:1.3.3 .\apps\api
-docker build -t mira-worker:1.3.3 .\apps\worker
-docker build -t mira-frontend:1.3.3 .\apps\frontend
+docker build -t mira-api:1.0.0 .\apps\api
+docker build -t mira-worker:1.0.0 .\apps\worker
+docker build -t mira-frontend:1.0.0 .\apps\frontend
 ```
 
 Install KEDA, create the local Secret from its example, and apply the local
@@ -104,6 +104,7 @@ the individual applications.
 
 - [System architecture](docs/architecture.md)
 - [Asynchronous job lifecycle](docs/job-lifecycle.md)
+- [Theoretical scan capacity](docs/capacity-model.md)
 - [Local Kubernetes guide](deploy/kubernetes/README.md)
 - [Production deployment overlay](deploy/kubernetes/overlays/production/README.md)
 - [Event contract](contracts/README.md)
@@ -119,4 +120,3 @@ workstation development only.
 ## License
 
 MiRa is available under the [MIT License](LICENSE).
-

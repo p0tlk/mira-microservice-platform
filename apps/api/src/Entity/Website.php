@@ -25,7 +25,7 @@ class Website
     #[ORM\CustomIdGenerator('doctrine.uuid_generator')]
     private ?Uuid $id = null;
 
-    #[ORM\Column(length: 2048)]
+    #[ORM\Column(length: 32)]
     private ?string $url = null;
 
     #[ORM\Column(length: 64)]

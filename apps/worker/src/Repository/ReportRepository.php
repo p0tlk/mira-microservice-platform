@@ -19,9 +19,13 @@ namespace App\Repository;
 
 use App\Entity\Report;
 use App\Enum\JobStatus;
+use App\Exception\RepositoryException;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\ORMInvalidArgumentException;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -223,9 +227,15 @@ class ReportRepository extends ServiceEntityRepository
 
     /**
      * Reloads a managed report after bulk DQL updates.
+     *
+     * @throws RepositoryException when Doctrine cannot reload the report
      */
     public function refresh(Report $report): void
     {
-        $this->getEntityManager()->refresh($report);
+        try {
+            $this->getEntityManager()->refresh($report);
+        } catch (DbalException | ORMException | ORMInvalidArgumentException $exception) {
+            throw new RepositoryException('Unable to refresh report state.', $exception);
+        }
     }
 }

@@ -72,6 +72,8 @@ describe('ScanPage', () => {
       throw new Error('Expected the website scan form.');
     }
 
+    expect(input.maxLength).toBe(32);
+
     input.value = 'example.test';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();

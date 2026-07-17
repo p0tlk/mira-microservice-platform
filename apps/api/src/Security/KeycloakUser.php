@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Authenticated Keycloak user.
+ *
+ * Expose validated Keycloak identity claims to Symfony Security.
+ *
+ * @category Security
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Security;

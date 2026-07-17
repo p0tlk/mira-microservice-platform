@@ -108,7 +108,8 @@ function prepareReportDispatch(): array
         drainEndToEndTransport($transport);
         $connection->executeStatement('TRUNCATE outbox_message, report, website CASCADE');
 
-        $url = sprintf('https://cross-repository-%s.test', Uuid::v7()->toRfc4122());
+        $token = substr(str_replace('-', '', Uuid::v7()->toRfc4122()), 0, 12);
+        $url = sprintf('https://x-%s.test', $token);
         $report = $reports->findOrCreate(
             $url,
             Uuid::v4()->toRfc4122(),

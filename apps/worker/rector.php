@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\Identical\FlipTypeControlToUseExclusiveTypeRector;
+use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\Config\RectorConfig;
 use Rector\Symfony\CodeQuality\Rector\Class_\ControllerMethodInjectionToConstructorRector;
 
@@ -21,6 +22,9 @@ $rectorConfig = RectorConfig::configure()
         __DIR__.'/tests/_support/_generated',
         ControllerMethodInjectionToConstructorRector::class,
         FlipTypeControlToUseExclusiveTypeRector::class,
+        CatchExceptionNameMatchingTypeRector::class => [
+            __DIR__.'/src/Handler/Failure/ReportJobFailureHandler.php',
+        ],
     ])
 
     // Use the PHP version declared in composer.json.

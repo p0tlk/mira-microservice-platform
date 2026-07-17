@@ -3,6 +3,8 @@
 /**
  * JSON serializer.
  *
+ * Keeps JSON encoding and decoding options consistent across transport code.
+ *
  * @category Serializer
  *
  * @author  P0tlk
@@ -15,39 +17,35 @@ declare(strict_types=1);
 
 namespace App\Serializer;
 
-use App\Exception\LogicException;
 use JsonException;
+use LogicException;
 
 final readonly class JsonSerializer
 {
     public static function encode(mixed $data): string
     {
         try {
-            return json_encode($data, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new \LogicException('Exception while encoding data to Json');
+            return json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        } catch (JsonException $jsonException) {
+            throw new LogicException('Unable to encode data as JSON.', 0, $jsonException);
         }
     }
 
     /**
-     * @return array<mixed,mixed>
+     * @return array<mixed, mixed>
      */
     public static function decode(mixed $json): array
     {
         if (!is_string($json)) {
-            throw new LogicException('Can not decode not string json');
+            throw new LogicException('Cannot decode a non-string JSON value.');
         }
 
         try {
-            $result = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new \LogicException('Exception while decoding Json string');
+            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $jsonException) {
+            throw new LogicException('Unable to decode JSON.', 0, $jsonException);
         }
 
-        if (!is_array($result)) {
-            return [];
-        }
-
-        return $result;
+        return is_array($decoded) ? $decoded : [];
     }
 }

@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Outbox message service.
+ *
+ * Coordinate transactional outbox operations through the repository boundary.
+ *
+ * @category Service
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Service;

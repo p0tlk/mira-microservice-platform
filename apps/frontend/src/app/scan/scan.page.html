@@ -28,13 +28,16 @@
   <div class="hero">
     <div class="hero-copy">
       <h1><span class="title-mark">SEO Audit</span> for your website</h1>
-      <p>
-        Audit a website, preview the key SEO tweaks, and climb the ranking ladder.
-      </p>
+      <p>Audit a website, preview the key SEO tweaks, and climb the ranking ladder.</p>
     </div>
 
     <div class="scan-landscape">
-      <svg class="stage-connector" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        class="stage-connector"
+        viewBox="0 0 1000 360"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <path class="stage-line-desktop" d="M486 180 C548 180 596 180 640 180" />
         <path class="stage-line-tablet" d="M500 104 C500 154 430 178 382 214" />
       </svg>
@@ -52,6 +55,7 @@
                 id="website-url"
                 type="text"
                 autocomplete="url"
+                [maxLength]="urlMaxLength"
                 placeholder="example.com"
                 [formControl]="urlControl"
               />
@@ -69,7 +73,12 @@
       </div>
 
       <section class="signal-scene" aria-label="SEO scan signals">
-        <svg class="signal-lines" viewBox="0 0 600 370" preserveAspectRatio="none" aria-hidden="true">
+        <svg
+          class="signal-lines"
+          viewBox="0 0 600 370"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
           <path d="M258 185 C232 138 184 76 121 52" />
           <path d="M258 185 C326 126 406 72 489 52" />
           <path d="M258 185 C228 238 188 292 155 316" />

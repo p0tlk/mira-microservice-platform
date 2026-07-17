@@ -40,10 +40,10 @@ patches:
 images:
   - name: mira-api
     newName: registry.example.com/mira/api
-    newTag: 1.3.3
+    newTag: 1.0.0
   - name: mira-worker
     newName: registry.example.com/mira/worker
-    newTag: 1.3.3
+    newTag: 1.0.0
   - name: mira-frontend
     newName: registry.example.com/mira/frontend
-    newTag: 1.3.3
+    newTag: 1.0.0

@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Outbox message repository.
+ *
+ * Persist, claim, publish, retry, and inspect transactional outbox messages.
+ *
+ * @category Repository
+ *
+ * @author  P0tlk
+ * @license MIT License
+ *
+ * @see https://github.com/p0tlk
+ */
+
 declare(strict_types=1);
 
 namespace App\Repository;
@@ -108,12 +121,12 @@ class OutboxMessageRepository extends ServiceEntityRepository implements OutboxM
                     'status'               => OutboxMessageStatus::PENDING->value,
                     'message_type'         => ReportDispatchOutboxMessage::MESSAGE_TYPE->value,
                     'relay_lease_interval' => $this->relayLeaseInterval,
-                    'claim_token'           => $token,
-                    'limit'                 => $limit,
+                    'claim_token'          => $token,
+                    'limit'                => $limit,
                 ],
                 [
                     'relay_lease_interval' => ParameterType::STRING,
-                    'limit'                 => ParameterType::INTEGER,
+                    'limit'                => ParameterType::INTEGER,
                 ],
             )->fetchAllAssociative();
         } catch (DbalException $dbalException) {

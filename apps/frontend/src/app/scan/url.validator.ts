@@ -1,5 +1,7 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 
+export const WEBSITE_URL_MAX_LENGTH = 32;
+
 export function normalizeWebsiteUrl(value: string): string {
   const trimmed = value.trim();
 
@@ -13,8 +15,19 @@ export function websiteUrlValidator(control: AbstractControl<string>): Validatio
     return null;
   }
 
+  const normalizedUrl = normalizeWebsiteUrl(value);
+
+  if (normalizedUrl.length > WEBSITE_URL_MAX_LENGTH) {
+    return {
+      maxlength: {
+        requiredLength: WEBSITE_URL_MAX_LENGTH,
+        actualLength: normalizedUrl.length,
+      },
+    };
+  }
+
   try {
-    const url = new URL(normalizeWebsiteUrl(value));
+    const url = new URL(normalizedUrl);
     const hasAllowedProtocol = url.protocol === 'http:' || url.protocol === 'https:';
     const hasWebsiteHost = url.hostname === 'localhost' || url.hostname.includes('.');
 
