@@ -1,4 +1,4 @@
-FROM php:8.4-cli AS php-base
+FROM php:8.5-cli AS php-base
 
 ENV APP_ENV=prod \
     APP_DEBUG=0 \
